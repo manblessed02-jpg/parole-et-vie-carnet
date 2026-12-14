@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#0B2A52">
+  <link rel="manifest" href="./public/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./public/icons/icon-192.png">
+  <title>Parole &amp; Vie · Prière &amp; Méditation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+:root {
+      --primary: #0B2A52;
+      --primary-deep: #071D3B;
+      --secondary: #1E73BE;
+      --soft: #EBF4FC;
+      --gold: #C9972C;
+      --gold-soft: #FDF7E7;
+      --gold-border: #E5C97B;
+      --gold-ink: #7A5810;
+      --bg: #F4F8FC;
+      --surface: #FFFFFF;
+      --ink: #162436;
+      --muted: #5A6B82;
+      --line: #DCE6F2;
+      --paper: #FFFDF6;
+      --auth-bg: radial-gradient(circle at top, #EAF3FC 0%, #D9E9F9 45%, #F8F5EC 100%);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100dvh; overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.35;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; margin: 0; }
+
+    .auth-screen {
+      height: 100dvh; display: grid; place-items: center; padding: 16px;
+      background: var(--auth-bg);
+    }
+    .auth-card {
+      width: min(100%, 390px); background: var(--surface); border: 1px solid var(--line);
+      border-radius: 22px; padding: 24px; box-shadow: 0 20px 55px rgba(0,0,0,0.12); text-align: center;
+    }
+    .logo-img {
+      width: 84px; height: 84px; border-radius: 20px; object-fit: cover;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.18); border: 2px solid var(--gold);
+      display: block; margin: 0 auto 10px;
+    }
+    .logo-mini {
+      width: 38px; height: 38px; border-radius: 10px; object-fit: cover;
+      border: 1.5px solid var(--gold); flex-shrink: 0;
+    }
+    .eyebrow {
+      font-size: clamp(8.5px, 2.3vw, 10px); letter-spacing: 0.9px; text-transform: uppercase;
+      color: var(--gold); font-weight: 700; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .auth-form { text-align: left; margin-top: 14px; }
+    .auth-form label { display: block; font-size: 12px; font-weight: 600; margin-top: 10px; color: var(--primary); }
+    .auth-form input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--line);
+      border-radius: 10px; margin-top: 4px; background: #FAFCFB;
+    }
+
+    .btn-primary {
+      border: 0; border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff; padding: 9px 14px; font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
+    .btn-secondary {
+      border: 1px solid var(--line); background: var(--surface); color: var(--primary);
+      padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+    .btn-secondary:hover { background: var(--soft); }
+    .btn-gold {
+      border: 1px solid var(--gold-border); background: var(--gold-soft); color: var(--gold-ink);
+      padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+
+    .app-shell { height: 100dvh; display: flex; overflow: hidden; }
+    .sidebar {
+      width: 256px; background: var(--primary-deep); color: #EDF3F7;
+      padding: 16px 12px; display: flex; flex-direction: column; flex-shrink: 0; height: 100dvh;
+    }
+    .brand-row {
+      display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .brand-row b { display: block; font-size: 15px; color: #fff; }
+    .brand-row small { display: block; font-size: 10.5px; color: rgba(255,255,255,0.72); }
+    .nav-section {
+      font-size: 10px; letter-spacing: 1.2px; color: rgba(255,255,255,0.55);
+      font-weight: 700; padding: 12px 10px 5px; text-transform: uppercase;
+    }
+    .nav-btn {
+      display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+      border: 0; background: transparent; color: rgba(255,255,255,0.82);
+      padding: 9px 11px; border-radius: 10px; font-size: 13px; margin: 2px 0; white-space: nowrap;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); }
+    .nav-btn.active {
+      background: rgba(255,255,255,0.14); color: #fff; font-weight: 600;
+      border-left: 3px solid var(--gold);
+    }
+    .sidebar-footer {
+      margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 11.5px; color: rgba(255,255,255,0.72); display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .main { flex: 1; min-width: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--line);
+      padding: 9px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .topbar h2 { font-size: clamp(15px, 4.2vw, 19px); color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .content {
+      flex: 1; min-height: 0; padding: 12px 18px; max-width: 1160px; width: 100%; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+    }
+
+    .hero-banner {
+      background: linear-gradient(120deg, var(--primary) 0%, var(--secondary) 100%);
+      color: #fff; padding: 13px 18px; border-radius: 15px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .hero-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .hero-banner h3 { font-size: clamp(13px, 3.5vw, 18px); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex-shrink: 0; }
+    .card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+      display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+    }
+    .stat-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+    .stat-num { font-size: 22px; font-weight: 700; color: var(--primary); font-family: 'Playfair Display', serif; line-height: 1.1; }
+
+    .pillars-grid {
+      flex: 0 1 auto; margin: auto 0; display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+      align-content: center;
+    }
+    .pillar-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 14px 15px;
+      text-align: left; display: flex; flex-direction: column; justify-content: flex-start; gap: 10px;
+      min-width: 0; overflow: hidden; transition: border-color .15s, transform .15s;
+    }
+    .pillar-card.pillar-wide { grid-column: 1 / -1; }
+    .pillar-card:hover { border-color: var(--secondary); transform: translateY(-1px); }
+    .pillar-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pillar-icon {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--soft); color: var(--primary);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .pillar-badge {
+      display: inline-block; font-size: 10.5px; font-weight: 700; padding: 3px 9px;
+      border-radius: 99px; background: var(--soft); color: var(--primary); white-space: nowrap;
+    }
+    .pillar-card h3 { font-size: clamp(15px, 2vw, 18px); color: var(--primary); margin: 2px 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pillar-card p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .card-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+    .mini-chip {
+      font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 99px;
+      background: var(--bg); color: var(--primary); border: 1px solid var(--line); white-space: nowrap;
+    }
+
+    .toolbar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      padding: 6px 11px; border-radius: 99px; font-size: clamp(11px, 2.8vw, 12px); font-weight: 600; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+    .subtab-btn {
+      border: 1px solid var(--line); background: #F8FAFD; color: var(--primary);
+      padding: 5px 9px; border-radius: 8px; font-size: clamp(10.5px, 2.6vw, 11.5px); font-weight: 600; white-space: nowrap;
+    }
+    .subtab-btn.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
+
+    @keyframes pageTurn {
+      0% { opacity: 0.45; transform: translateX(10px) rotateY(-4deg); }
+      100% { opacity: 1; transform: translateX(0) rotateY(0); }
+    }
+    .page-flipping { animation: pageTurn 0.24s ease-out; }
+
+    .notebook-stage {
+      flex: 1; min-height: 0; background: var(--paper); border: 1px solid #E4DBC6; border-radius: 16px;
+      padding: 14px 18px 12px 50px; position: relative; box-shadow: 0 8px 22px rgba(32, 26, 14, 0.06);
+      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+    }
+    .notebook-stage::before {
+      content: ""; position: absolute; left: 38px; top: 0; bottom: 0; width: 2px; background: rgba(208, 92, 92, 0.45);
+    }
+    .paper-seyes {
+      background-image:
+        linear-gradient(to right, rgba(162, 192, 224, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(110, 152, 204, 0.48) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(162, 192, 224, 0.25) 1px, transparent 1px);
+      background-size: 32px 32px, 100% 32px, 100% 8px;
+    }
+    .paper-grid {
+      background-image:
+        linear-gradient(to right, rgba(150, 180, 210, 0.32) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(150, 180, 210, 0.32) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .paper-lined {
+      background-image: linear-gradient(to bottom, rgba(150, 180, 210, 0.4) 1px, transparent 1px);
+      background-size: 100% 30px;
+    }
+    .notebook-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding-bottom: 8px; border-bottom: 1px dashed rgba(180, 165, 130, 0.45);
+    }
+    .notebook-body {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+      padding: 6px 0; overflow: hidden;
+    }
+    .notebook-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-top: 8px; border-top: 1px dashed rgba(180, 165, 130, 0.45);
+    }
+    .handwriting { font-family: 'Caveat', cursive; font-size: 21px; line-height: 1.3; color: #1F344D; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot.pending { background: #C84B4B; }
+    .dot.answered { background: #2E8B57; }
+    .link-pill {
+      display: inline-flex; align-items: center; gap: 4px; font-family: 'Inter', sans-serif;
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+      background: var(--soft); color: var(--primary); border: 1px solid var(--line);
+    }
+
+    .stage-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+    .grid-2 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .bible-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .bible-select, .bible-search {
+      padding: 6px 9px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; font-size: 12px; color: var(--ink);
+    }
+    .bible-verses-box {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+      gap: 6px; overflow: hidden;
+    }
+    .verse-line { font-size: clamp(13px, 1.5vw, 15.5px); line-height: 1.55; margin: 0; }
+    .verse-num { font-weight: 700; color: var(--gold); margin-right: 4px; font-size: 12px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55);
+      display: grid; place-items: center; padding: 16px; z-index: 50;
+    }
+    .modal-card {
+      width: min(100%, 440px); background: var(--surface); border-radius: 18px; padding: 20px;
+      border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal-input, .modal-textarea, .modal-select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+      margin-top: 6px; background: #FAFBFD;
+    }
+    .toast {
+      position: fixed; bottom: 70px; right: 16px; background: var(--primary); color: #fff;
+      padding: 9px 14px; border-radius: 11px; font-size: 12.5px; box-shadow: 0 10px 26px rgba(0,0,0,0.2);
+      z-index: 60; border-left: 4px solid var(--gold);
+    }
+
+    .mobile-nav {
+      display: none; background: var(--surface); border-top: 1px solid var(--line);
+      padding: 5px 4px; justify-content: space-around; flex-shrink: 0;
+    }
+    .mobile-nav button {
+      border: 0; background: transparent; color: var(--muted); font-size: 10px;
+      display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 6px; border-radius: 8px;
+    }
+    .mobile-nav button.active { color: var(--primary); font-weight: 700; background: var(--soft); }
+
+    @media (max-width: 880px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .topbar { padding: 8px 12px; }
+      .topbar h2 { font-size: clamp(14px, 4vw, 17px); }
+      .content { padding: 8px 10px; gap: 8px; }
+      .hero-banner { padding: 9px 11px; gap: 8px; }
+      .hero-banner .logo-mini { width: 32px !important; height: 32px !important; }
+      .hero-banner h3 { font-size: clamp(11.5px, 3.1vw, 14.5px); letter-spacing: -0.2px; }
+      .hero-banner .btn-gold { padding: 6px 9px; font-size: 11px; }
+      .stats-row { gap: 6px; }
+      .stat-card { padding: 8px 9px; flex-direction: column; align-items: stretch; gap: 6px; }
+      .stat-card .btn-secondary { width: 100%; padding: 5px 4px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+      .stat-num { font-size: 18px; }
+      .pillars-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .pillar-card { padding: 11px 12px; justify-content: space-between; gap: 6px; }
+      .pillar-card h3 { font-size: clamp(13.5px, 3.6vw, 16px); letter-spacing: -0.2px; margin: 2px 0; }
+      .pillar-card.pillar-wide h3 { font-size: clamp(16px, 4.4vw, 18px); }
+      .pillar-card p { font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .pillar-icon { width: 28px; height: 28px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .notebook-stage { padding: 12px 12px 10px 34px; }
+      .notebook-stage::before { left: 24px; }
+      .notebook-head h3 { font-size: clamp(14px, 3.8vw, 17px) !important; white-space: nowrap; }
+      .handwriting { font-size: 18px; }
+    }
+
+  </style>
+</head>
+<body>
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <img src="./public/icons/icon-192.png" alt="Parole &amp; Vie · Prière &amp; Méditation" class="logo-img">
+      <span class="eyebrow">Parole &amp; Vie · Prière &amp; Méditation</span>
+      <h1 style="font-size:clamp(15px,4.4vw,20px);color:var(--primary);margin:4px 0;white-space:nowrap;">Marcher avec DIEU au quotidien</h1>
+      <div class="auth-form">
+        <label>Adresse e-mail<input id="login-email" type="email" value="utilisateur@parole-et-vie.org"></label>
+        <label>Mot de passe<input id="login-pass" type="password" value="••••••••"></label>
+        <button id="enter-demo-btn" class="btn-primary" style="width:100%;margin-top:16px;">Se connecter</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <img src="./public/icons/icon-192.png" alt="Parole &amp; Vie" class="logo-mini">
+        <div>
+          <b>Parole &amp; Vie</b>
+          <small>Marcher avec DIEU au quotidien</small>
+        </div>
+      </div>
+      <div class="nav-section">Navigation</div>
+      
+      <button class="nav-btn active" data-pole="home">🏠 Tableau de bord</button>
+      <div class="nav-section">Mon Carnet Spirituel</div>
+      <button class="nav-btn" data-pole="priere">📓 Carnet de prière</button>
+      <button class="nav-btn" data-pole="meditation">✍️ Carnet de méditation</button>
+      <div class="nav-section">Ressources</div>
+      <button class="nav-btn" data-pole="bible">📖 Bible &amp; Étude</button>
+
+      <div class="sidebar-footer">
+        <span>Parole &amp; Vie</span>
+        <button id="reset-demo-btn" style="background:transparent;border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:4px 8px;font-size:11px;">Réinitialiser</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+          <img src="./public/icons/icon-192.png" alt="Parole &amp; Vie" class="logo-mini">
+          <div style="min-width:0;">
+            <span class="eyebrow" id="topbar-eyebrow">PAROLE &amp; VIE</span>
+            <h2 id="topbar-title">Tableau de bord</h2>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="btn-secondary" id="sound-toggle-btn" title="Bruitage papier" style="padding:7px 9px;">🔊</button>
+          <button class="btn-gold" id="top-action-btn">✨ Bienfaits</button>
+        </div>
+      </header>
+
+      <section id="main-content" class="content"></section>
+
+      <nav class="mobile-nav">
+        
+        <button class="active" data-pole="home"><span>🏠</span><span>Accueil</span></button>
+        <button data-pole="priere"><span>📓</span><span>Prière</span></button>
+        <button data-pole="meditation"><span>✍️</span><span>Méditation</span></button>
+        <button data-pole="bible"><span>📖</span><span>Bible</span></button>
+
+      </nav>
+    </main>
+  </div>
+
+  <div id="app-modal" class="modal-backdrop hidden"><div class="modal-card" id="modal-body"></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+
+    const STORAGE_KEY = 'pv_carnet_v1';
+    const DEFAULT_STATE = {
+      pole: 'home', priereTab: 'journal', meditTab: 'oia', paperStyle: 'seyes', soundEnabled: true,
+      pageIdx: { journal: 0, requests: 0, appointments: 0, intercession: 0, fasting: 0, testimonies: 0, meditation: 0 },
+      bibleTab: 'reader', studyMode: 'study', bibleBookIdx: 18, bibleChapIdx: 22, bibleVersePage: 0, bibleQuery: '',
+      selectedMasterId: 'jericho', masterSubTab: 'resume',
+      noteCatFilter: 'Toutes', noteSearch: '',
+      noteCategories: ['Toutes', 'Vie spirituelle', 'Décisions', 'Prédications'],
+      requests: [
+        { id: 'r1', text: 'Sagesse et paix pour ma famille', category: 'Famille', status: 'pending', personId: 'p1', date: '10 déc. 2026' },
+        { id: 'r2', text: 'Service des jeunes à l’église', category: 'Église', status: 'pending', personId: 'p2', date: '12 déc. 2026' },
+        { id: 'r3', text: 'Réponse pour le projet professionnel', category: 'Travail', status: 'answered', personId: null, date: '02 déc. 2026' }
+      ],
+      journal: [
+        { id: 'j1', date: '14 déc. 2026', duration: '18 min', passage: 'Psaume 23:1-3', notes: 'Temps de reconnaissance et de calme devant Dieu.', linkedRequestId: 'r1', linkedFastId: 'fast1' }
+      ],
+      appointments: [
+        { id: 'a1', title: 'Prière du matin', time: '06:00', freq: 'Quotidien', active: true },
+        { id: 'a2', title: 'Intercession du soir', time: '20:30', freq: 'Lun · Mer · Ven', active: true }
+      ],
+      intercessions: [
+        { id: 'p1', name: 'Famille Kouassi', type: 'Groupe familial', notes: 'Protection, unité et santé.' },
+        { id: 'p2', name: 'Équipe jeunesse', type: 'Groupe d’église', notes: 'Zèle et fidélité dans les Écritures.' }
+      ],
+      fasts: [
+        { id: 'fast1', title: 'Consécration de fin d’année', dates: '12 – 14 déc. 2026', type: 'Jeûne partiel', goal: 'Chercher la direction de Dieu.' }
+      ],
+      testimonies: [
+        { id: 't1', title: 'Ouverture professionnelle confirmée', linkedRequestId: 'r3', content: 'Réponse reçue avec une grande paix après deux semaines de prière.', date: '11 déc. 2026' }
+      ],
+      meditations: [
+        { id: 'm1', kind: 'oia', category: 'Vie spirituelle', passage: 'Psaume 23:1-3', obs: 'L’Éternel est un berger attentif qui restaure l’âme.', app: 'Lui remettre mes inquiétudes dès le matin.', date: '13 déc. 2026' },
+        { id: 'm2', kind: 'notes', category: 'Vie spirituelle', passage: 'Note libre', obs: 'Persévérer dans la prière même dans les journées chargées.', app: 'Couper les distractions 10 minutes.', date: '12 déc. 2026' }
+      ]
+    };
+
+    const MASTER_ENTITIES = {
+      jericho: {
+        title: 'Jéricho', badge: 'Lieu biblique',
+        resume: 'Ville oasis dans la vallée du Jourdain, près de la mer Morte, l’une des cités fortifiées les plus anciennes.',
+        histoire: 'Carrefour vers les hautes terres de Juda (Josué 6), fréquentée au Ier siècle (Zachée). Les datations de Tell es-Sultan restent débattues.',
+        carte: 'Altitude : ~250 m sous le niveau de la mer · ~27 km à l’est de Jérusalem.',
+        passages: 'Josué 2 · Josué 6 · 2 Rois 2:19-22 · Luc 18:35-43 · Luc 19:1-10'
+      },
+      jerusalem: {
+        title: 'Jérusalem', badge: 'Lieu biblique',
+        resume: 'Cité sur les monts de Judée, capitale sous David et siège du Temple.',
+        histoire: 'Premier Temple sous Salomon, destruction vers 586 av. J.-C., reconstruction (Second Temple), centre du ministère final de Jésus.',
+        carte: 'Altitude : ~750 m · Entre les vallées du Cédron et de Hinnom.',
+        passages: '2 Samuel 5 · Psaume 122 · Néhémie 2 · Luc 19:41-44 · Actes 1–2'
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+      } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+    }
+    let state = loadState();
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    let timerRunning = false, timerSeconds = 0, timerInterval = null;
+
+    let audioCtx = null;
+    let triggerPageAnim = false;
+    function playPageTurn() {
+      if (!state.soundEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime, duration = 0.28;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = (b0 + b1 + b2 + white * 0.12) * 0.65;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(1.4, now);
+        filter.frequency.setValueAtTime(950, now);
+        filter.frequency.exponentialRampToValueAtTime(2700, now + 0.11);
+        filter.frequency.exponentialRampToValueAtTime(1350, now + duration);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.035);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+        noise.start(now); noise.stop(now + duration);
+      } catch (e) {}
+    }
+
+
+    let bibleData = null;
+    let bibleLoading = false;
+    async function ensureBibleLoaded() {
+      if (bibleData || bibleLoading) return;
+      bibleLoading = true;
+      try {
+        const res = await fetch('./data/lsg1910.json');
+        if (res.ok) {
+          bibleData = await res.json();
+          render();
+        }
+      } catch (e) {}
+      bibleLoading = false;
+    }
+
+    function getBibleChunk() {
+      if (!bibleData) {
+        return {
+          bookName: 'Psaumes',
+          chapNum: 23,
+          totalBooks: 66,
+          totalChaps: 150,
+          verses: [
+            { n: 1, t: "L'Éternel est mon berger: je ne manquerai de rien." },
+            { n: 2, t: "Il me fait reposer dans de verts pâturages, Il me dirige près des eaux paisibles." },
+            { n: 3, t: "Il restaure mon âme, Il me conduit dans les sentiers de la justice, A cause de son nom." }
+          ],
+          pageVerses: [
+            { n: 1, t: "L'Éternel est mon berger: je ne manquerai de rien." },
+            { n: 2, t: "Il me fait reposer dans de verts pâturages, Il me dirige près des eaux paisibles." },
+            { n: 3, t: "Il restaure mon âme, Il me conduit dans les sentiers de la justice, A cause de son nom." }
+          ],
+          totalPages: 1,
+          curPage: 0
+        };
+      }
+      const bIdx = Math.min(state.bibleBookIdx || 0, bibleData.length - 1);
+      const book = bibleData[bIdx];
+      const cIdx = Math.min(state.bibleChapIdx || 0, book.c.length - 1);
+      const rawVerses = book.c[cIdx].map((t, i) => ({ n: i + 1, t }));
+      const q = (state.bibleQuery || '').trim().toLowerCase();
+      let filtered = rawVerses;
+      if (q) {
+        const hits = [];
+        for (let bi = 0; bi < bibleData.length && hits.length < 30; bi++) {
+          const bk = bibleData[bi];
+          for (let ci = 0; ci < bk.c.length && hits.length < 30; ci++) {
+            for (let vi = 0; vi < bk.c[ci].length && hits.length < 30; vi++) {
+              if (bk.c[ci][vi].toLowerCase().includes(q)) {
+                hits.push({ n: bk.n + ' ' + (ci + 1) + ':' + (vi + 1), t: bk.c[ci][vi] });
+              }
+            }
+          }
+        }
+        filtered = hits;
+      }
+      const perPage = 4;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      const curPage = Math.min(state.bibleVersePage || 0, totalPages - 1);
+      const pageVerses = filtered.slice(curPage * perPage, curPage * perPage + perPage);
+      return { bookName: book.n, chapNum: cIdx + 1, totalBooks: bibleData.length, totalChaps: book.c.length, pageVerses, totalPages, curPage, isSearch: !!q };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    function openModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('app-modal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('app-modal').classList.add('hidden'); }
+    function navigate(pole) { state.pole = pole; saveState(); if (pole === 'bible') ensureBibleLoaded(); render(); }
+
+    function pager(key, total) {
+      if (total <= 1) return `<span class="muted">1 / ${Math.max(1, total)}</span>`;
+      const idx = Math.min(state.pageIdx[key] || 0, total - 1);
+      return `<div style="display:flex;align-items:center;gap:6px;"><button class="btn-secondary" data-page-key="${key}" data-page-dir="-1" style="padding:4px 9px;">‹</button><span class="muted" style="font-weight:600;">${idx + 1} / ${total}</span><button class="btn-secondary" data-page-key="${key}" data-page-dir="1" style="padding:4px 9px;">›</button></div>`;
+    }
+
+    function renderHome() {
+      const pending = state.requests.filter(r => r.status === 'pending').length;
+      const answered = state.requests.filter(r => r.status === 'answered').length;
+      const nextAppt = state.appointments.find(a => a.active);
+      return `
+        <div class="hero-banner">
+          <div class="hero-left">
+            <img src="./public/icons/icon-192.png" alt="Parole &amp; Vie" class="logo-mini" style="width:42px;height:42px;">
+            <h3>Marcher avec DIEU au quotidien</h3>
+          </div>
+          <button class="btn-gold" data-action="go-meditate">+ Méditer</button>
+        </div>
+        <div class="stats-row">
+          <div class="card stat-card"><div><small class="muted">En attente</small><div class="stat-num">${pending}</div></div><button class="btn-secondary" data-action="open-requests">Requêtes</button></div>
+          <div class="card stat-card"><div><small class="muted">Exaucées</small><div class="stat-num">${answered}</div></div><button class="btn-secondary" data-action="open-testimonies">Témoignages</button></div>
+          <div class="card stat-card"><div><small class="muted">Rendez-vous</small><div class="stat-num">${nextAppt ? escapeHtml(nextAppt.time) : '—'}</div></div><button class="btn-secondary" data-action="open-appointments">Gérer</button></div>
+        </div>
+        <div class="pillars-grid">
+          <button class="pillar-card" data-nav="priere">
+            <div class="pillar-top"><span class="pillar-badge">Carnet 1</span><span class="pillar-icon">📓</span></div>
+            <div><h3>Carnet de prière</h3><p>Journal, requêtes, jeûne et témoignages.</p></div>
+          </button>
+          <button class="pillar-card" data-nav="meditation">
+            <div class="pillar-top"><span class="pillar-badge">Carnet 2</span><span class="pillar-icon">✍️</span></div>
+            <div><h3>Carnet de méditation</h3><p>OIA, notes personnelles et engagements.</p></div>
+          </button>
+          <button class="pillar-card" data-nav="bible">
+            <div class="pillar-top"><span class="pillar-badge">Écritures</span><span class="pillar-icon">📖</span></div>
+            <div><h3>Bible LSG 1910</h3><p>66 livres complets, recherche et lecture.</p></div>
+          </button>
+          <button class="pillar-card" data-action="open-study">
+            <div class="pillar-top"><span class="pillar-badge">Ressources</span><span class="pillar-icon">🗺️</span></div>
+            <div><h3>Étude &amp; Cartes</h3><p>Commentaires, encyclopédie et cartes.</p></div>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderPriere() {
+      const paperClass = state.paperStyle === 'seyes' ? 'paper-seyes' : (state.paperStyle === 'grid' ? 'paper-grid' : 'paper-lined');
+      const bar = `
+        <div class="toolbar-row">
+          <div class="subtabs">
+            ${[['journal','Journal'],['requests','Requêtes'],['appointments','Rendez-vous'],['intercession','Intercession'],['fasting','Jeûne'],['testimonies','Témoignages']].map(([k,l]) => `<button class="subtab-btn ${state.priereTab===k?'active':''}" data-ptab="${k}">${l}</button>`).join('')}
+          </div>
+          <select id="paper-select" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);font-size:11.5px;background:#fff;">
+            <option value="seyes" ${state.paperStyle==='seyes'?'selected':''}>Seyès</option>
+            <option value="grid" ${state.paperStyle==='grid'?'selected':''}>Petits carreaux</option>
+            <option value="lined" ${state.paperStyle==='lined'?'selected':''}>Ligné</option>
+          </select>
+        </div>
+      `;
+      if (state.priereTab === 'journal') {
+        const idx = Math.min(state.pageIdx.journal || 0, Math.max(0, state.journal.length - 1));
+        const e = state.journal[idx];
+        const mins = String(Math.floor(timerSeconds/60)).padStart(2,'0'), secs = String(timerSeconds%60).padStart(2,'0');
+        return bar + `
+          <div class="notebook-stage ${paperClass}">
+            <div class="notebook-head">
+              <h3 style="color:var(--primary);font-size:18px;">Mon journal de prière</h3>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <strong style="color:var(--primary);">${mins}:${secs}</strong>
+                <button class="btn-primary" id="timer-toggle-btn">${timerRunning?'Terminer':'Chrono'}</button>
+                <button class="btn-secondary" id="open-new-journal-btn">+ Écrire</button>
+              </div>
+            </div>
+            <div class="notebook-body">
+              ${e ? `<div class="muted">${escapeHtml(e.date)} · <b>${escapeHtml(e.duration)}</b> · ${escapeHtml(e.passage || 'Prière libre')}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(e.notes)}</div>` : '<p class="handwriting muted">Aucune séance.</p>'}
+            </div>
+            <div class="notebook-foot"><span class="muted">Journal</span>${pager('journal', state.journal.length)}</div>
+          </div>
+        `;
+      }
+      if (state.priereTab === 'requests') {
+        const idx = Math.min(state.pageIdx.requests || 0, Math.max(0, state.requests.length - 1));
+        const r = state.requests[idx];
+        return bar + `
+          <div class="notebook-stage ${paperClass}">
+            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mes requêtes</h3><button class="btn-primary" id="open-new-req-btn">+ Nouvelle</button></div>
+            <div class="notebook-body">
+              ${r ? `<div style="display:flex;gap:10px;align-items:flex-start;"><span class="dot ${r.status==='answered'?'answered':'pending'}" style="margin-top:10px;"></span><div><div class="handwriting" style="font-size:24px;">${escapeHtml(r.text)}</div><div class="muted">${escapeHtml(r.category)} · ${escapeHtml(r.date)}</div></div></div><div style="display:flex;gap:8px;margin-top:14px;">${r.status==='pending'?`<button class="btn-gold" data-answer-req="${r.id}">✨ Exaucée</button>`:''}<button class="btn-secondary" data-del-req="${r.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucune requête.</p>'}
+            </div>
+            <div class="notebook-foot"><span class="muted">Requête</span>${pager('requests', state.requests.length)}</div>
+          </div>
+        `;
+      }
+      if (state.priereTab === 'appointments') {
+        const idx = Math.min(state.pageIdx.appointments || 0, Math.max(0, state.appointments.length - 1));
+        const a = state.appointments[idx];
+        return bar + `
+          <div class="notebook-stage ${paperClass}">
+            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mes rendez-vous</h3><button class="btn-primary" id="open-new-appt-btn">+ Programmer</button></div>
+            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button></div>` : ''}</div>
+            <div class="notebook-foot"><span class="muted">Rendez-vous</span>${pager('appointments', state.appointments.length)}</div>
+          </div>
+        `;
+      }
+      if (state.priereTab === 'intercession') {
+        const idx = Math.min(state.pageIdx.intercession || 0, Math.max(0, state.intercessions.length - 1));
+        const p = state.intercessions[idx];
+        return bar + `
+          <div class="notebook-stage ${paperClass}">
+            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mon intercession</h3></div>
+            <div class="notebook-body">${p ? `<div class="handwriting" style="font-size:24px;"><b>${escapeHtml(p.name)}</b> (${escapeHtml(p.type)})</div><div class="handwriting">${escapeHtml(p.notes)}</div>` : ''}</div>
+            <div class="notebook-foot"><span class="muted">Fiche</span>${pager('intercession', state.intercessions.length)}</div>
+          </div>
+        `;
+      }
+      if (state.priereTab === 'fasting') {
+        const f = state.fasts[0];
+        return bar + `
+          <div class="notebook-stage ${paperClass}">
+            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Jeûne &amp; consécration</h3></div>
+            <div class="notebook-body"><div class="handwriting" style="font-size:23px;"><b>${escapeHtml(f.title)}</b> (${escapeHtml(f.dates)})</div><div class="handwriting">${escapeHtml(f.type)} · ${escapeHtml(f.goal)}</div></div>
+            <div class="notebook-foot"><span class="muted">Adaptez le jeûne à votre santé</span><span>1 / 1</span></div>
+          </div>
+        `;
+      }
+      const idx = Math.min(state.pageIdx.testimonies || 0, Math.max(0, state.testimonies.length - 1));
+      const t = state.testimonies[idx];
+      return bar + `
+        <div class="notebook-stage ${paperClass}">
+          <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Souviens-toi de ses bienfaits</h3></div>
+          <div class="notebook-body">${t ? `<div class="muted">${escapeHtml(t.date)}</div><div class="handwriting" style="font-size:24px;"><b>${escapeHtml(t.title)}</b></div><div class="handwriting">${escapeHtml(t.content)}</div>` : ''}</div>
+          <div class="notebook-foot"><span class="muted">Témoignage</span>${pager('testimonies', state.testimonies.length)}</div>
+        </div>
+      `;
+    }
+
+    function renderMeditation() {
+      const paperClass = state.paperStyle === 'seyes' ? 'paper-seyes' : (state.paperStyle === 'grid' ? 'paper-grid' : 'paper-lined');
+      const bar = `
+        <div class="toolbar-row">
+          <div class="subtabs">
+            ${[['oia','Méditations'],['notes','Mes notes personnelles'],['decouvertes','Découvertes'],['applications','Applications'],['engagements','Engagements']].map(([k,l]) => `<button class="subtab-btn ${state.meditTab===k?'active':''}" data-mtab="${k}">${l}</button>`).join('')}
+          </div>
+        </div>
+      `;
+      let list = state.meditations.filter(m => m.kind === state.meditTab);
+      let extraFilter = '';
+      if (state.meditTab === 'notes') {
+        if (state.noteCatFilter !== 'Toutes') list = list.filter(m => m.category === state.noteCatFilter);
+        const nq = (state.noteSearch || '').trim().toLowerCase();
+        if (nq) list = list.filter(m => (m.obs + ' ' + m.passage).toLowerCase().includes(nq));
+        extraFilter = `
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="note-cat-sel" class="bible-select">${state.noteCategories.map(c => `<option value="${escapeHtml(c)}" ${state.noteCatFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select>
+            <input id="note-search-in" class="bible-search" placeholder="Rechercher une note..." value="${escapeHtml(state.noteSearch)}">
+            <button class="btn-secondary" id="add-note-cat-btn">+ Catégorie</button>
+          </div>
+        `;
+      }
+      const idx = Math.min(state.pageIdx.meditation || 0, Math.max(0, list.length - 1));
+      const m = list[idx];
+      return bar + `
+        <div class="notebook-stage ${paperClass}">
+          <div class="notebook-head">
+            <h3 style="color:var(--primary);font-size:18px;">${state.meditTab === 'notes' ? 'Mes notes personnelles' : 'Mon carnet de méditation'}</h3>
+            <button class="btn-primary" id="open-new-medit-btn">+ Nouvelle fiche</button>
+          </div>
+          ${extraFilter}
+          <div class="notebook-body">
+            ${m ? `<div class="muted">${escapeHtml(m.date)} · <b>${escapeHtml(m.passage)}</b> ${m.category ? '· ' + escapeHtml(m.category) : ''}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(m.obs)}</div>${m.app ? `<div class="handwriting" style="color:var(--primary);margin-top:6px;">→ ${escapeHtml(m.app)}</div>` : ''}` : '<p class="handwriting muted">Aucune entrée correspondante.</p>'}
+          </div>
+          <div class="notebook-foot">
+            <button class="btn-secondary" data-nav="bible">📖 Bible</button>
+            ${pager('meditation', list.length)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBible() {
+      const tabs = `
+        <div class="toolbar-row">
+          <div class="tabs">
+            <button class="tab-btn ${state.bibleTab==='reader'?'active':''}" data-btab="reader">Bible (LSG 1910)</button>
+            <button class="tab-btn ${state.bibleTab==='study'?'active':''}" data-btab="study">Commentaires</button>
+            <button class="tab-btn ${state.bibleTab==='master'?'active':''}" data-btab="master">Encyclopédie · Cartes</button>
+          </div>
+        </div>
+      `;
+      if (state.bibleTab === 'reader') {
+        const chunk = getBibleChunk();
+        const bookOpts = bibleData ? bibleData.map((b, i) => `<option value="${i}" ${i===state.bibleBookIdx?'selected':''}>${escapeHtml(b.n)}</option>`).join('') : '<option>Chargement des 66 livres...</option>';
+        const chapOpts = Array.from({length: chunk.totalChaps}, (_, i) => `<option value="${i}" ${i===state.bibleChapIdx?'selected':''}>Ch. ${i+1}</option>`).join('');
+        return tabs + `
+          <div class="card stage-fill" style="justify-content:space-between;">
+            <div class="bible-controls">
+              <select id="bible-book-sel" class="bible-select">${bookOpts}</select>
+              <select id="bible-chap-sel" class="bible-select">${chapOpts}</select>
+              <input id="bible-search-in" class="bible-search" style="flex:1;min-width:120px;" placeholder="Mot-clé (ex. amour, paix)..." value="${escapeHtml(state.bibleQuery)}">
+            </div>
+            <div class="bible-verses-box">
+              ${chunk.pageVerses.map(v => `<p class="verse-line"><span class="verse-num">${escapeHtml(v.n)}</span>${escapeHtml(v.t)}</p>`).join('')}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--line);">
+              <div style="display:flex;gap:6px;">
+                <button class="btn-primary" data-send-meditate="${escapeHtml(chunk.bookName + ' ' + chunk.chapNum)}">📓 Méditer</button>
+                <button class="btn-secondary" data-send-journal="${escapeHtml(chunk.bookName + ' ' + chunk.chapNum)}">🙏 Prier</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button class="btn-secondary" data-bv-dir="-1" style="padding:4px 9px;">‹</button>
+                <span class="muted">${chunk.curPage + 1} / ${chunk.totalPages}</span>
+                <button class="btn-secondary" data-bv-dir="1" style="padding:4px 9px;">›</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      if (state.bibleTab === 'study') {
+        return tabs + `
+          <div class="card stage-fill">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3 style="color:var(--primary);">Psaume 23 — Commentaire d'étude</h3>
+              <button class="btn-secondary" id="toggle-study-mode">${state.studyMode==='study'?'Mode Lecture':'Mode Étude'}</button>
+            </div>
+            <div class="grid-2">
+              <div class="card" style="background:#FAFBFD;"><b>Contexte</b><p class="muted">Psaume de David issu de l'expérience pastorale en Judée.</p></div>
+              <div class="card" style="background:#FAFBFD;"><b>Mots originaux</b><p class="muted">« Berger » (ro’eh) : soin continu ; « Restaure » (yeshovev) : ramener au repos.</p></div>
+              <div class="card" style="background:#FAFBFD;"><b>Références croisées</b><p class="muted">Ézéchiel 34:11-16 · Jean 10:11-14 · 1 Pierre 2:25</p></div>
+              <div class="card" style="background:#FFFDF7;border-color:var(--gold-border);"><b>À éviter</b><p class="muted">Ne pas lire « je ne manquerai de rien » comme une absence d’épreuves.</p></div>
+            </div>
+          </div>
+        `;
+      }
+      const ent = MASTER_ENTITIES[state.selectedMasterId];
+      return tabs + `
+        <div class="card stage-fill" style="justify-content:space-between;">
+          <div>
+            <div class="subtabs" style="margin-bottom:8px;">
+              <button class="subtab-btn ${state.selectedMasterId==='jericho'?'active':''}" data-master="jericho">Jéricho</button>
+              <button class="subtab-btn ${state.selectedMasterId==='jerusalem'?'active':''}" data-master="jerusalem">Jérusalem</button>
+            </div>
+            <span class="pillar-badge">${escapeHtml(ent.badge)}</span>
+            <h3 style="color:var(--primary);font-size:21px;margin-top:6px;">${escapeHtml(ent.title)}</h3>
+          </div>
+          <div class="subtabs">
+            ${[['resume','Résumé'],['histoire','Histoire & Archéo'],['carte','Carte'],['passages','Passages']].map(([k,l]) => `<button class="subtab-btn ${state.masterSubTab===k?'active':''}" data-msub="${k}">${l}</button>`).join('')}
+          </div>
+          <p style="font-size:15px;line-height:1.65;flex:1;display:flex;align-items:center;margin:0;">${escapeHtml(ent[state.masterSubTab])}</p>
+        </div>
+      `;
+    }
+
+    function render() {
+      const titles = { home: ['PAROLE & VIE', 'Tableau de bord'], priere: ['MON CARNET SPIRITUEL', 'Carnet de prière'], meditation: ['MON CARNET SPIRITUEL', 'Carnet de méditation'], bible: ['RESSOURCES', 'Bible & Étude'] };
+      const [ey, ti] = titles[state.pole] || titles.home;
+      document.getElementById('topbar-eyebrow').textContent = ey;
+      document.getElementById('topbar-title').textContent = ti;
+      document.querySelectorAll('[data-pole]').forEach(el => el.classList.toggle('active', el.dataset.pole === state.pole));
+      const c = document.getElementById('main-content');
+      if (state.pole === 'home') c.innerHTML = renderHome();
+      else if (state.pole === 'priere') c.innerHTML = renderPriere();
+      else if (state.pole === 'meditation') c.innerHTML = renderMeditation();
+      else if (state.pole === 'bible') c.innerHTML = renderBible();
+
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      if (soundBtn) soundBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (triggerPageAnim) {
+        const nb = c.querySelector('.notebook-body');
+        if (nb) { nb.classList.remove('page-flipping'); void nb.offsetWidth; nb.classList.add('page-flipping'); }
+        triggerPageAnim = false;
+      }
+      bindEvents();
+    }
+
+    function openNewMeditModal(prefill) {
+      openModal(`
+        <span class="eyebrow">CARNET DE MÉDITATION</span>
+        <h3 style="color:var(--primary);margin:4px 0 10px;">Nouvelle fiche</h3>
+        <input id="mm-passage" class="modal-input" placeholder="Passage biblique ou Libre" value="${escapeHtml(prefill || '')}">
+        <select id="mm-cat" class="modal-select">${state.noteCategories.filter(x=>x!=='Toutes').map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select>
+        <textarea id="mm-obs" class="modal-textarea" rows="3" placeholder="Observation / Note..."></textarea>
+        <input id="mm-app" class="modal-input" placeholder="Application concrète...">
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="mm-save">Enregistrer</button></div>
+      `);
+      document.getElementById('m-cancel').onclick = closeModal;
+      document.getElementById('mm-save').onclick = () => {
+        const obs = document.getElementById('mm-obs').value.trim(); if (!obs) return;
+        state.meditations.unshift({ id: 'm'+Date.now(), kind: state.meditTab, category: document.getElementById('mm-cat').value, passage: document.getElementById('mm-passage').value.trim()||'Libre', obs, app: document.getElementById('mm-app').value.trim(), date: 'Aujourd’hui' });
+        state.pageIdx.meditation = 0; saveState(); closeModal(); render(); showToast('Fiche enregistrée.');
+      };
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.nav)));
+      document.querySelectorAll('[data-ptab]').forEach(el => el.addEventListener('click', () => { state.priereTab = el.dataset.ptab; triggerPageAnim=true; playPageTurn(); saveState(); render(); }));
+      document.querySelectorAll('[data-mtab]').forEach(el => el.addEventListener('click', () => { state.meditTab = el.dataset.mtab; state.pageIdx.meditation=0; triggerPageAnim=true; playPageTurn(); saveState(); render(); }));
+      document.querySelectorAll('[data-btab]').forEach(el => el.addEventListener('click', () => { state.bibleTab = el.dataset.btab; saveState(); render(); }));
+      document.querySelectorAll('[data-master]').forEach(el => el.addEventListener('click', () => { state.selectedMasterId = el.dataset.master; saveState(); render(); }));
+      document.querySelectorAll('[data-msub]').forEach(el => el.addEventListener('click', () => { state.masterSubTab = el.dataset.msub; saveState(); render(); }));
+      document.querySelectorAll('[data-page-key]').forEach(el => el.addEventListener('click', () => {
+        const k = el.dataset.pageKey; state.pageIdx[k] = Math.max(0, (state.pageIdx[k]||0) + Number(el.dataset.pageDir));
+        triggerPageAnim=true; playPageTurn(); saveState(); render();
+      }));
+      document.querySelectorAll('[data-bv-dir]').forEach(el => el.addEventListener('click', () => {
+        state.bibleVersePage = Math.max(0, (state.bibleVersePage||0) + Number(el.dataset.bvDir));
+        playPageTurn(); saveState(); render();
+      }));
+
+      const bBook = document.getElementById('bible-book-sel');
+      if (bBook) bBook.addEventListener('change', e => { state.bibleBookIdx = Number(e.target.value); state.bibleChapIdx = 0; state.bibleVersePage = 0; saveState(); render(); });
+      const bChap = document.getElementById('bible-chap-sel');
+      if (bChap) bChap.addEventListener('change', e => { state.bibleChapIdx = Number(e.target.value); state.bibleVersePage = 0; saveState(); render(); });
+      const bSearch = document.getElementById('bible-search-in');
+      if (bSearch) bSearch.addEventListener('input', e => { state.bibleQuery = e.target.value; state.bibleVersePage = 0; saveState(); render(); });
+
+      const nCat = document.getElementById('note-cat-sel');
+      if (nCat) nCat.addEventListener('change', e => { state.noteCatFilter = e.target.value; state.pageIdx.meditation = 0; saveState(); render(); });
+      const nSearch = document.getElementById('note-search-in');
+      if (nSearch) nSearch.addEventListener('input', e => { state.noteSearch = e.target.value; state.pageIdx.meditation = 0; saveState(); render(); });
+      const addCat = document.getElementById('add-note-cat-btn');
+      if (addCat) addCat.addEventListener('click', () => {
+        openModal(`<span class="eyebrow">CATÉGORIE</span><h3 style="color:var(--primary);margin:4px 0 8px;">Nouvelle catégorie</h3><input id="nc-in" class="modal-input" placeholder="Nom de la catégorie..."><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="nc-save">Créer</button></div>`);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('nc-save').onclick = () => { const v = document.getElementById('nc-in').value.trim(); if (v && !state.noteCategories.includes(v)) { state.noteCategories.push(v); state.noteCatFilter = v; saveState(); } closeModal(); render(); };
+      });
+
+      const pSel = document.getElementById('paper-select');
+      if (pSel) pSel.addEventListener('change', e => { state.paperStyle = e.target.value; saveState(); render(); });
+
+      document.querySelectorAll('[data-send-meditate]').forEach(el => el.addEventListener('click', () => { state.pole='meditation'; state.meditTab='oia'; saveState(); render(); openNewMeditModal(el.dataset.sendMeditate); }));
+      document.querySelectorAll('[data-send-journal]').forEach(el => el.addEventListener('click', () => { state.pole='priere'; state.priereTab='journal'; saveState(); render(); }));
+
+      const qMed = document.querySelector('[data-action="go-meditate"]'); if (qMed) qMed.addEventListener('click', () => navigate('meditation'));
+      const oStu = document.querySelector('[data-action="open-study"]'); if (oStu) oStu.addEventListener('click', () => { state.bibleTab='master'; navigate('bible'); });
+      const oReq = document.querySelector('[data-action="open-requests"]'); if (oReq) oReq.addEventListener('click', () => { state.pole='priere'; state.priereTab='requests'; saveState(); render(); });
+      const oTes = document.querySelector('[data-action="open-testimonies"]'); if (oTes) oTes.addEventListener('click', () => { state.pole='priere'; state.priereTab='testimonies'; saveState(); render(); });
+      const oApp = document.querySelector('[data-action="open-appointments"]'); if (oApp) oApp.addEventListener('click', () => { state.pole='priere'; state.priereTab='appointments'; saveState(); render(); });
+
+      const nMed = document.getElementById('open-new-medit-btn'); if (nMed) nMed.addEventListener('click', () => openNewMeditModal(''));
+      const tBtn = document.getElementById('timer-toggle-btn');
+      if (tBtn) tBtn.addEventListener('click', () => {
+        if (!timerRunning) { timerRunning = true; clearInterval(timerInterval); timerInterval = setInterval(() => { timerSeconds++; if (state.pole==='priere'&&state.priereTab==='journal') render(); }, 1000); render(); }
+        else { timerRunning=false; clearInterval(timerInterval); state.journal.unshift({id:'j'+Date.now(),date:'Aujourd’hui',duration:Math.max(1,Math.round(timerSeconds/60))+' min',passage:'Séance chronométrée',notes:'Séance enregistrée.'}); timerSeconds=0; state.pageIdx.journal=0; saveState(); render(); showToast('Séance enregistrée.'); }
+      });
+    }
+
+    document.getElementById('enter-demo-btn').addEventListener('click', () => {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      ensureBibleLoaded();
+      render();
+    });
+    document.querySelectorAll('[data-pole]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.pole)));
+    document.getElementById('top-action-btn').addEventListener('click', () => { state.pole='priere'; state.priereTab='testimonies'; saveState(); render(); });
+    document.getElementById('sound-toggle-btn').addEventListener('click', () => { state.soundEnabled = !state.soundEnabled; saveState(); if (state.soundEnabled) playPageTurn(); render(); });
+    document.getElementById('reset-demo-btn').addEventListener('click', () => { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); saveState(); render(); showToast('Données réinitialisées.'); });
+
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./public/service-worker.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
