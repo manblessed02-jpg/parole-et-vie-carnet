@@ -444,32 +444,60 @@
 
     const MASTER_ENTITIES = {
       jericho: {
-        title: 'Jéricho', badge: 'Lieu biblique', lat: 31.8711, lng: 35.4444, zoom: 11,
-        resume: 'Ville oasis dans la vallée du Jourdain, près de la mer Morte, l’une des cités fortifiées les plus anciennes.',
-        histoire: 'Carrefour vers les hautes terres de Juda (Josué 6), fréquentée au Ier siècle (Zachée). Les datations de Tell es-Sultan restent débattues.',
+        title: 'Jéricho', badge: 'Lieu biblique · Ancien & Nouveau Testament', lat: 31.8711, lng: 35.4444, zoom: 11,
+        resume: 'Ville oasis située dans la basse vallée du Jourdain, près de l’extrémité nord de la mer Morte. Porte d’entrée orientale vers les monts de Judée, elle est célèbre pour la chute de ses murailles sous Josué, le ministère d’Élie et d’Élisée, la guérison de Bartimée et la conversion de Zachée.',
+        histoire: 'Tell es-Sultan révèle une occupation très ancienne (tours et remparts du Néolithique, puis cité fortifiée de l’âge du Bronze). La datation exacte de la strate correspondant à Josué 6 reste débattue entre archéologues (Bronze récent vs Bronze moyen). À l’époque romaine (Tulul Abu el-Alayiq), Hérode le Grand y bâtit des palais d’hiver, cadre du passage de Jésus en Luc 19.',
         carte: '31.87° N, 35.44° E · Altitude : ~250 m sous le niveau de la mer · ~27 km à l’est de Jérusalem.',
         passages: 'Josué 2 · Josué 6 · 2 Rois 2:19-22 · Luc 18:35-43 · Luc 19:1-10'
       },
       jerusalem: {
-        title: 'Jérusalem', badge: 'Lieu biblique', lat: 31.7767, lng: 35.2345, zoom: 12,
-        resume: 'Cité sur les monts de Judée, capitale sous David et siège du Temple.',
-        histoire: 'Premier Temple sous Salomon, destruction vers 586 av. J.-C., reconstruction (Second Temple), centre du ministère final de Jésus.',
+        title: 'Jérusalem', badge: 'Cité royale & Lieu du Temple', lat: 31.7767, lng: 35.2345, zoom: 12,
+        resume: 'Capitale spirituelle et politique d’Israël perchée sur les monts de Judée. Conquise par David vers 1000 av. J.-C., elle abrite l’arche de l’alliance puis le Temple de Salomon. C’est là que Jésus enseigne, est crucifié hors des murs, ressuscite et que l’Église naît à la Pentecôte.',
+        histoire: 'Les fouilles de la Cité de David (ophel, tunnel d’Ézéchias, piscine de Siloé redécouverte en 2004) confirment l’urbanisation royale de Juda. Détruite par Nabuchodonosor en 586 av. J.-C., rebâtie sous Néhémie, puis agrandie par Hérode (mur occidental et esplanade du Second Temple), la ville est détruite par Titus en 70 apr. J.-C.',
         carte: '31.78° N, 35.23° E · Altitude : ~750 m · Entre les vallées du Cédron et de Hinnom.',
-        passages: '2 Samuel 5 · Psaume 122 · Néhémie 2 · Luc 19:41-44 · Actes 1–2'
+        passages: '2 Samuel 5 · 1 Rois 8 · Psaume 122 · Néhémie 2 · Luc 19:41-44 · Actes 1–2'
       },
       bethleem: {
-        title: 'Bethléem', badge: 'Lieu biblique', lat: 31.7054, lng: 35.2024, zoom: 12,
-        resume: 'Bourg de Judée à environ 9 km au sud de Jérusalem, cité de David et lieu de naissance de Jésus.',
-        histoire: 'Mentionnée dès Genèse 35 (tombeau de Rachel), associée à Ruth et Boaz, puis à l’onction de David et à la Nativité.',
-        carte: '31.71° N, 35.20° E · Altitude : ~775 m · Monts de Judée, à ~9 km au sud de Jérusalem.',
-        passages: 'Ruth 1–4 · 1 Samuel 16 · Michée 5:1 · Matthieu 2:1-6 · Luc 2:1-15'
+        title: 'Bethléem', badge: 'Cité de David & Nativité', lat: 31.7054, lng: 35.2024, zoom: 12,
+        resume: 'Bourgade de Judée (« Maison du pain ») située à ~9 km au sud de Jérusalem. Associée au tombeau de Rachel, au livre de Ruth et à l’onction du jeune berger David par Samuel, elle est annoncée par Michée 5:1 comme le lieu de naissance du Messie.',
+        histoire: 'Des vestiges de l’âge du Fer attestent une petite localité agricole entourée de terrasses d’oliviers et de pâturages. Dès le IIe siècle, Justin Martyr et Origène mentionnent une grotte vénérée comme lieu de la Nativité, sur laquelle l’empereur Constantin fit ériger la basilique de la Nativité vers 330 apr. J.-C.',
+        carte: '31.71° N, 35.20° E · Altitude : ~775 m · Monts de Judée, ~9 km au sud de Jérusalem.',
+        passages: 'Genèse 35:19 · Ruth 1–4 · 1 Samuel 16 · Michée 5:1 · Matthieu 2:1-6 · Luc 2:1-15'
       },
       galilee: {
-        title: 'Lac de Galilée', badge: 'Région biblique', lat: 32.8231, lng: 35.5831, zoom: 10,
-        resume: 'Lac d’eau douce au nord d’Israël (mer de Tibériade / Génésareth), cœur du ministère public de Jésus.',
-        histoire: 'Bordé par Capernaüm, Bethsaïda et Tibériade ; centre de la pêche et des enseignements en paraboles.',
-        carte: '32.82° N, 35.58° E · Altitude : ~210 m sous le niveau de la mer · ~21 km × 13 km.',
-        passages: 'Matthieu 4:18-22 · Marc 4:35-41 · Luc 5:1-11 · Jean 6:1-21 · Jean 21'
+        title: 'Lac de Galilée (Capernaüm)', badge: 'Ministère en Galilée', lat: 32.8803, lng: 35.5751, zoom: 11,
+        resume: 'Appelé mer de Kinnéreth (AT) ou lac de Génésareth / Tibériade (NT), ce lac d’eau douce au nord d’Israël est le cœur du ministère public de Jésus. Sur sa rive nord se trouve Capernaüm, centre d’appel des premiers disciples pêcheurs et théâtre de nombreux miracles.',
+        histoire: 'À Capernaüm (Tell Hum), les fouilles ont mis au jour un village de pêcheurs en basalte noir, une synagogue monumentale en calcaire blanc du IVe siècle bâtie sur une structure du Ier siècle, et une maison transformée très tôt en lieu de rassemblement chrétien (identifiée par la tradition à la maison de Pierre). En 1986, une barque de pêche du Ier siècle a été retrouvée dans la vase du lac.',
+        carte: '32.88° N, 35.58° E · Altitude : ~210 m sous le niveau de la mer · ~21 km × 13 km.',
+        passages: 'Matthieu 4:13-22 · Marc 1:21-34 · Marc 4:35-41 · Luc 5:1-11 · Jean 6:1-21 · Jean 21'
+      },
+      nazareth: {
+        title: 'Nazareth', badge: 'Enfance de Jésus', lat: 32.7022, lng: 35.2975, zoom: 12,
+        resume: 'Village discret de Basse-Galilée, blotti dans un vallon calcaire à ~25 km à l’ouest du lac de Galilée. C’est là que l’ange Gabriel apparaît à Marie, que Jésus grandit dans l’atelier de Joseph et qu’il proclame son ministère dans la synagogue (Luc 4).',
+        histoire: 'Longtemps absente des sources non bibliques anciennes, Nazareth a livré depuis les années 2000 des habitations modestes du Ier siècle (maisons creusées dans la roche, citernes, pressoirs) confirmant l’existence d’un petit hameau juif agricole de quelques centaines d’habitants, à ~6 km de la grande cité gréco-romaine de Sepphoris.',
+        carte: '32.70° N, 35.30° E · Altitude : ~350 m · Basse-Galilée.',
+        passages: 'Luc 1:26-38 · Matthieu 2:23 · Luc 2:39-52 · Luc 4:16-30 · Jean 1:45-46'
+      },
+      samarie: {
+        title: 'Sichem & Samarie', badge: 'Alliances & Puits de Jacob', lat: 32.2100, lng: 35.2850, zoom: 11,
+        resume: 'Vallée stratégique entre les monts Garizim et Ébal où Abraham bâtit son premier autel en Canaan et où Josué renouvelle l’alliance. À proximité se trouve le puits de Jacob (Sychar), lieu de la rencontre bouleversante entre Jésus et la femme samaritaine en Jean 4.',
+        histoire: 'Tel Balata (l’ancienne Sichem) montre des fortifications massives du Bronze moyen et un temple-forteresse. Au nord, la ville de Samarie (Sébaste), capitale du royaume d’Israël fondée par Omri, a livré des ivoires phéniciens et des ostraca du VIIIe siècle av. J.-C. Le puits de Jacob reste l’un des sites les mieux attestés de la tradition biblique.',
+        carte: '32.21° N, 35.29° E · Entre le mont Ébal et le mont Garizim.',
+        passages: 'Genèse 12:6-7 · Josué 24 · 1 Rois 16:24 · Jean 4:1-42 · Actes 8:4-8'
+      },
+      hebron: {
+        title: 'Hébron', badge: 'Cité des Patriarches', lat: 31.5247, lng: 35.1108, zoom: 12,
+        resume: 'L’une des plus anciennes cités habitées de Judée (~30 km au sud de Jérusalem). Abraham y établit son campement près des chênes de Mamré et achète la caverne de Makpéla comme sépulture familiale. David y règne sept ans et demi avant de conquérir Jérusalem.',
+        histoire: 'Tel Rumeida conserve des remparts de l’âge du Bronze et des sceaux royaux (« LMLK ») de l’époque d’Ézéchias. L’imposant enclos monumental de Makpéla (Tombeau des Patriarches), construit en pierres de taille par Hérode le Grand, témoigne de la continuité de la mémoire patriarcale depuis l’Antiquité.',
+        carte: '31.52° N, 35.11° E · Altitude : ~930 m · Monts de Judée.',
+        passages: 'Genèse 13:18 · Genèse 23 · Nombres 13:22 · Josué 14:13-15 · 2 Samuel 2:1-11'
+      },
+      sinai: {
+        title: 'Mont Sinaï (Horeb)', badge: 'Alliance & Loi', lat: 28.5392, lng: 33.9750, zoom: 10,
+        resume: 'Massif granitique aride où Dieu se révèle à Moïse dans le buisson ardent, puis conclut son alliance avec Israël en donnant les Dix Commandements et le modèle du Tabernacle. Le prophète Élie s’y réfugie plus tard pour entendre le « murmure doux et léger » de Dieu.',
+        histoire: 'La localisation exacte du Sinaï biblique reste débattue : le site traditionnel du Djebel Moussa (2 285 m, au sud de la péninsule du Sinaï, abritant le monastère Sainte-Catherine du VIe siècle) côtoie d’autres hypothèses (Sinaï nord ou Madian). L’archéologie du désert documente la vie nomade ancienne sans trancher définitivement sur le sommet précis.',
+        carte: '28.54° N, 33.98° E · Altitude : ~2 285 m · Péninsule du Sinaï.',
+        passages: 'Exode 3 · Exode 19–20 · Exode 24 · 1 Rois 19:8-18 · Galates 4:24-25'
       }
     };
 
@@ -985,18 +1013,15 @@
       const ent = MASTER_ENTITIES[state.selectedMasterId] || MASTER_ENTITIES.jericho;
       const masterContent = state.masterSubTab === 'carte'
         ? renderBiblicalMap(state.selectedMasterId)
-        : `<p style="font-size:15px;line-height:1.65;flex:1;display:flex;align-items:center;margin:0;">${escapeHtml(ent[state.masterSubTab])}</p>`;
+        : `<div style="flex:1;min-height:0;overflow-y:auto;display:flex;align-items:flex-start;padding-top:4px;"><p style="font-size:14px;line-height:1.65;margin:0;color:var(--ink);">${escapeHtml(ent[state.masterSubTab])}</p></div>`;
       return tabs + `
         <div class="card stage-fill" style="justify-content:space-between;">
           <div>
             <div class="subtabs" style="margin-bottom:8px;">
-              <button class="subtab-btn ${state.selectedMasterId==='jericho'?'active':''}" data-master="jericho">Jéricho</button>
-              <button class="subtab-btn ${state.selectedMasterId==='jerusalem'?'active':''}" data-master="jerusalem">Jérusalem</button>
-              <button class="subtab-btn ${state.selectedMasterId==='bethleem'?'active':''}" data-master="bethleem">Bethléem</button>
-              <button class="subtab-btn ${state.selectedMasterId==='galilee'?'active':''}" data-master="galilee">Lac de Galilée</button>
+              ${[['jericho','Jéricho'],['jerusalem','Jérusalem'],['bethleem','Bethléem'],['galilee','Galilée'],['nazareth','Nazareth'],['samarie','Sichem'],['hebron','Hébron'],['sinai','Mont Sinaï']].map(([id,lbl]) => `<button class="subtab-btn ${state.selectedMasterId===id?'active':''}" data-master="${id}">${lbl}</button>`).join('')}
             </div>
             <span class="pillar-badge">${escapeHtml(ent.badge)}</span>
-            <h3 style="color:var(--primary);font-size:21px;margin-top:6px;">${escapeHtml(ent.title)}</h3>
+            <h3 style="color:var(--primary);font-size:20px;margin-top:6px;">${escapeHtml(ent.title)}</h3>
           </div>
           <div class="subtabs">
             ${[['resume','Résumé'],['histoire','Histoire & Archéo'],['carte','Carte'],['passages','Passages']].map(([k,l]) => `<button class="subtab-btn ${state.masterSubTab===k?'active':''}" data-msub="${k}">${l}</button>`).join('')}
