@@ -1,7 +1,8 @@
 {
-  "name": "Parole &amp; Vie · Prière &amp; Méditation",
+  "name": "Parole & Vie · Prière & Méditation",
   "short_name": "Parole & Vie",
-  "start_url": "./",
+  "start_url": "../index.html",
+  "scope": "../",
   "display": "standalone",
   "background_color": "#F4F8FC",
   "theme_color": "#0B2A52",
