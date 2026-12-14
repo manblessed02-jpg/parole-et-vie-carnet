@@ -175,16 +175,25 @@
     }
 
     .toolbar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tabs {
+      display: flex; flex-wrap: nowrap; gap: 6px; max-width: 100%;
+      overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x; scrollbar-width: none; padding-bottom: 2px;
+    }
+    .tabs::-webkit-scrollbar, .subtabs::-webkit-scrollbar { display: none; }
     .tab-btn {
-      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted); flex-shrink: 0;
       padding: 6px 11px; border-radius: 99px; font-size: clamp(11px, 2.8vw, 12px); font-weight: 600; white-space: nowrap;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .subtabs { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+    .subtabs {
+      display: flex; flex-wrap: nowrap; gap: 6px; flex-shrink: 0; width: 100%; max-width: 100%;
+      overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x; scrollbar-width: none; padding-bottom: 2px;
+    }
     .subtab-btn {
-      border: 1px solid var(--line); background: #F8FAFD; color: var(--primary);
-      padding: 5px 9px; border-radius: 8px; font-size: clamp(10.5px, 2.6vw, 11.5px); font-weight: 600; white-space: nowrap;
+      border: 1px solid var(--line); background: #F8FAFD; color: var(--primary); flex-shrink: 0;
+      padding: 5px 10px; border-radius: 8px; font-size: clamp(10.5px, 2.6vw, 11.5px); font-weight: 600; white-space: nowrap;
     }
     .subtab-btn.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
 
@@ -312,6 +321,7 @@
     }
 
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div id="auth-screen" class="auth-screen">
@@ -320,9 +330,12 @@
       <span class="eyebrow">Parole &amp; Vie · Prière &amp; Méditation</span>
       <h1 style="font-size:clamp(15px,4.4vw,20px);color:var(--primary);margin:4px 0;white-space:nowrap;">Marcher avec DIEU au quotidien</h1>
       <div class="auth-form">
-        <label>Adresse e-mail<input id="login-email" type="email" value="utilisateur@parole-et-vie.org"></label>
-        <label>Mot de passe<input id="login-pass" type="password" value="••••••••"></label>
-        <button id="enter-demo-btn" class="btn-primary" style="width:100%;margin-top:16px;">Se connecter</button>
+        <label>Adresse e-mail<input id="login-email" type="email" placeholder="votre@email.com" autocomplete="email"></label>
+        <label>Mot de passe<input id="login-pass" type="password" placeholder="6 caractères minimum" autocomplete="current-password"></label>
+        <div id="auth-msg" style="font-size:12px;margin-top:10px;min-height:16px;color:var(--primary);text-align:center;"></div>
+        <button id="enter-demo-btn" class="btn-primary" style="width:100%;margin-top:10px;">Se connecter</button>
+        <button id="signup-btn" class="btn-secondary" style="width:100%;margin-top:8px;">Créer un compte</button>
+        <button id="offline-btn" type="button" style="width:100%;margin-top:10px;background:transparent;border:none;color:var(--muted);font-size:12px;text-decoration:underline;">Continuer hors ligne (appareil uniquement)</button>
       </div>
     </div>
   </div>
@@ -361,6 +374,7 @@
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
+          <button class="btn-secondary" id="account-btn" title="Compte &amp; Synchronisation" style="padding:7px 9px;">☁️</button>
           <button class="btn-secondary" id="sound-toggle-btn" title="Bruitage papier" style="padding:7px 9px;">🔊</button>
           <button class="btn-gold" id="top-action-btn">✨ Bienfaits</button>
         </div>
@@ -847,8 +861,11 @@
       document.getElementById('m-cancel').onclick = closeModal;
       document.getElementById('mm-save').onclick = () => {
         const obs = document.getElementById('mm-obs').value.trim(); if (!obs) return;
-        state.meditations.unshift({ id: 'm'+Date.now(), kind: state.meditTab, category: document.getElementById('mm-cat').value, passage: document.getElementById('mm-passage').value.trim()||'Libre', obs, app: document.getElementById('mm-app').value.trim(), date: 'Aujourd’hui' });
+        const mid = genId(), mcat = document.getElementById('mm-cat').value, mpas = document.getElementById('mm-passage').value.trim()||'Libre', mapp = document.getElementById('mm-app').value.trim();
+        state.meditations.unshift({ id: mid, kind: state.meditTab, category: mcat, passage: mpas, obs, app: mapp, date: formatToday() });
         state.pageIdx.meditation = 0; saveState(); closeModal(); render(); showToast('Fiche enregistrée.');
+        if (state.meditTab === 'notes') cloudInsert('personal_notes', { id: mid, title: mpas, bible_ref: mpas, content: obs });
+        else cloudInsert('meditations_oia', { id: mid, passage_ref: mpas, title: mpas, observation: obs, application: mapp });
       };
     }
 
@@ -883,7 +900,7 @@
       if (addCat) addCat.addEventListener('click', () => {
         openModal(`<span class="eyebrow">CATÉGORIE</span><h3 style="color:var(--primary);margin:4px 0 8px;">Nouvelle catégorie</h3><input id="nc-in" class="modal-input" placeholder="Nom de la catégorie..."><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="nc-save">Créer</button></div>`);
         document.getElementById('m-cancel').onclick = closeModal;
-        document.getElementById('nc-save').onclick = () => { const v = document.getElementById('nc-in').value.trim(); if (v && !state.noteCategories.includes(v)) { state.noteCategories.push(v); state.noteCatFilter = v; saveState(); } closeModal(); render(); };
+        document.getElementById('nc-save').onclick = () => { const v = document.getElementById('nc-in').value.trim(); if (v && !state.noteCategories.includes(v)) { state.noteCategories.push(v); state.noteCatFilter = v; saveState(); cloudInsert('note_categories', { id: genId(), name: v }); } closeModal(); render(); };
       });
 
       const pSel = document.getElementById('paper-select');
@@ -899,23 +916,268 @@
       const oApp = document.querySelector('[data-action="open-appointments"]'); if (oApp) oApp.addEventListener('click', () => { state.pole='priere'; state.priereTab='appointments'; saveState(); render(); });
 
       const nMed = document.getElementById('open-new-medit-btn'); if (nMed) nMed.addEventListener('click', () => openNewMeditModal(''));
+
+      const nJour = document.getElementById('open-new-journal-btn');
+      if (nJour) nJour.addEventListener('click', () => {
+        openModal(`
+          <span class="eyebrow">JOURNAL DE PRIÈRE</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Nouvelle note de prière</h3>
+          <input id="nj-passage" class="modal-input" placeholder="Titre ou passage (ex. Psaume 23)">
+          <input id="nj-dur" class="modal-input" placeholder="Durée (ex. 15 min)" value="15 min">
+          <textarea id="nj-notes" class="modal-textarea" rows="3" placeholder="Votre prière ou reconnaissance..."></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="nj-save">Enregistrer</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('nj-save').onclick = () => {
+          const notes = document.getElementById('nj-notes').value.trim(); if (!notes) return;
+          const passage = document.getElementById('nj-passage').value.trim() || 'Prière libre';
+          const duration = document.getElementById('nj-dur').value.trim() || '15 min';
+          const mins = parseInt(duration, 10) || 15;
+          const item = { id: genId(), date: formatToday(), duration, passage, notes };
+          state.journal.unshift(item); state.pageIdx.journal = 0; saveState(); closeModal(); render(); showToast('Note enregistrée.');
+          cloudInsert('prayer_journal', { id: item.id, title: passage, duration_seconds: mins * 60, content: notes });
+        };
+      });
+
+      const nReq = document.getElementById('open-new-req-btn');
+      if (nReq) nReq.addEventListener('click', () => {
+        openModal(`
+          <span class="eyebrow">REQUÊTE DE PRIÈRE</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Nouvelle requête</h3>
+          <input id="nr-text" class="modal-input" placeholder="Sujet de prière...">
+          <select id="nr-cat" class="modal-select"><option>Personnel</option><option>Famille</option><option>Église</option><option>Travail</option><option>Santé</option></select>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="nr-save">Ajouter</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('nr-save').onclick = () => {
+          const text = document.getElementById('nr-text').value.trim(); if (!text) return;
+          const category = document.getElementById('nr-cat').value;
+          const item = { id: genId(), text, category, status: 'pending', personId: null, date: formatToday() };
+          state.requests.unshift(item); state.pageIdx.requests = 0; saveState(); closeModal(); render(); showToast('Requête ajoutée.');
+          cloudInsert('prayer_requests', { id: item.id, title: text, category, status: 'pending' });
+        };
+      });
+
+      document.querySelectorAll('[data-answer-req]').forEach(el => el.addEventListener('click', () => {
+        const req = state.requests.find(x => x.id === el.dataset.answerReq);
+        if (!req) return;
+        openModal(`
+          <span class="eyebrow">ACTION DE GRÂCE</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Marquer comme exaucée</h3>
+          <p class="muted" style="margin-bottom:8px;">${escapeHtml(req.text)}</p>
+          <textarea id="ta-content" class="modal-textarea" rows="3" placeholder="Racontez comment Dieu a répondu (témoignage)..."></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-gold" id="ta-save">Confirmer</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('ta-save').onclick = () => {
+          req.status = 'answered';
+          const content = document.getElementById('ta-content').value.trim() || 'Prière exaucée avec reconnaissance.';
+          const test = { id: genId(), title: req.text, linkedRequestId: req.id, content, date: formatToday() };
+          state.testimonies.unshift(test); saveState(); closeModal(); render(); showToast('Gloire à Dieu ! Témoignage enregistré.');
+          cloudUpdate('prayer_requests', req.id, { status: 'answered', answered_at: new Date().toISOString() });
+          cloudInsert('testimonies', { id: test.id, linked_request_id: isUuid(req.id) ? req.id : null, title: test.title, content: test.content });
+        };
+      }));
+
+      document.querySelectorAll('[data-del-req]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delReq;
+        state.requests = state.requests.filter(x => x.id !== id);
+        state.pageIdx.requests = 0; saveState(); render(); showToast('Requête supprimée.');
+        cloudDelete('prayer_requests', id);
+      }));
+
+      const nAppt = document.getElementById('open-new-appt-btn');
+      if (nAppt) nAppt.addEventListener('click', () => {
+        openModal(`
+          <span class="eyebrow">RENDEZ-VOUS DE PRIÈRE</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Programmer un moment</h3>
+          <input id="na-title" class="modal-input" placeholder="Titre (ex. Prière du matin)">
+          <input id="na-time" class="modal-input" type="time" value="06:00">
+          <input id="na-freq" class="modal-input" placeholder="Fréquence (ex. Quotidien)" value="Quotidien">
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="na-save">Programmer</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('na-save').onclick = () => {
+          const title = document.getElementById('na-title').value.trim(); if (!title) return;
+          const time = document.getElementById('na-time').value || '06:00';
+          const freq = document.getElementById('na-freq').value.trim() || 'Quotidien';
+          const item = { id: genId(), title, time, freq, active: true };
+          state.appointments.unshift(item); state.pageIdx.appointments = 0; saveState(); closeModal(); render(); showToast('Rendez-vous ajouté.');
+          cloudInsert('prayer_appointments', { id: item.id, title, scheduled_time: time, frequency: freq, is_active: true });
+        };
+      });
+
+      document.querySelectorAll('[data-toggle-appt]').forEach(el => el.addEventListener('click', () => {
+        const a = state.appointments.find(x => x.id === el.dataset.toggleAppt);
+        if (!a) return;
+        a.active = !a.active; saveState(); render();
+        cloudUpdate('prayer_appointments', a.id, { is_active: a.active });
+      }));
+
       const tBtn = document.getElementById('timer-toggle-btn');
       if (tBtn) tBtn.addEventListener('click', () => {
         if (!timerRunning) { timerRunning = true; clearInterval(timerInterval); timerInterval = setInterval(() => { timerSeconds++; if (state.pole==='priere'&&state.priereTab==='journal') render(); }, 1000); render(); }
-        else { timerRunning=false; clearInterval(timerInterval); state.journal.unshift({id:'j'+Date.now(),date:'Aujourd’hui',duration:Math.max(1,Math.round(timerSeconds/60))+' min',passage:'Séance chronométrée',notes:'Séance enregistrée.'}); timerSeconds=0; state.pageIdx.journal=0; saveState(); render(); showToast('Séance enregistrée.'); }
+        else {
+          timerRunning = false; clearInterval(timerInterval);
+          const mins = Math.max(1, Math.round(timerSeconds / 60));
+          const item = { id: genId(), date: formatToday(), duration: mins + ' min', passage: 'Séance chronométrée', notes: 'Séance enregistrée.' };
+          state.journal.unshift(item); timerSeconds = 0; state.pageIdx.journal = 0; saveState(); render(); showToast('Séance enregistrée.');
+          cloudInsert('prayer_journal', { id: item.id, title: item.passage, duration_seconds: mins * 60, content: item.notes });
+        }
       });
     }
 
-    document.getElementById('enter-demo-btn').addEventListener('click', () => {
+    // --- Supabase Auth & Cloud Sync ---
+    const SUPABASE_URL = 'https://yqkhvtkxdgcgdvzgawas.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_bAIa4hi_otYqNn7dNwmKQA_Q8Q9WxaO';
+    const sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+    let currentUser = null;
+
+    function genId() {
+      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+    }
+    function isUuid(v) {
+      return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+    }
+    function formatToday() {
+      try { return new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return 'Aujourd’hui'; }
+    }
+    function formatDateStr(d) {
+      if (!d) return formatToday();
+      try { return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return String(d); }
+    }
+
+    async function cloudInsert(table, row) {
+      if (!sb || !currentUser) return;
+      try { await sb.from(table).insert(Object.assign({ user_id: currentUser.id }, row)); } catch (e) {}
+    }
+    async function cloudUpdate(table, id, patch) {
+      if (!sb || !currentUser || !isUuid(id)) return;
+      try { await sb.from(table).update(patch).eq('id', id).eq('user_id', currentUser.id); } catch (e) {}
+    }
+    async function cloudDelete(table, id) {
+      if (!sb || !currentUser || !isUuid(id)) return;
+      try { await sb.from(table).delete().eq('id', id).eq('user_id', currentUser.id); } catch (e) {}
+    }
+
+    async function syncFromCloud() {
+      if (!sb || !currentUser) return;
+      try {
+        const uid = currentUser.id;
+        const [jRes, rRes, aRes, tRes, mRes, cRes, nRes] = await Promise.all([
+          sb.from('prayer_journal').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('prayer_requests').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('prayer_appointments').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('testimonies').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('meditations_oia').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('note_categories').select('*').eq('user_id', uid).order('created_at', { ascending: true }),
+          sb.from('personal_notes').select('*').eq('user_id', uid).order('created_at', { ascending: false })
+        ]);
+        if (jRes.data && jRes.data.length) {
+          state.journal = jRes.data.map(x => ({ id: x.id, date: formatDateStr(x.entry_date || x.created_at), duration: Math.max(1, Math.round((x.duration_seconds || 600) / 60)) + ' min', passage: x.title, notes: x.content }));
+        }
+        if (rRes.data && rRes.data.length) {
+          state.requests = rRes.data.map(x => ({ id: x.id, text: x.title, category: x.category || 'Personnel', status: x.status || 'pending', personId: null, date: formatDateStr(x.created_at) }));
+        }
+        if (aRes.data && aRes.data.length) {
+          state.appointments = aRes.data.map(x => ({ id: x.id, title: x.title, time: (x.scheduled_time || '06:00').slice(0, 5), freq: x.frequency || 'Quotidien', active: x.is_active !== false }));
+        }
+        if (tRes.data && tRes.data.length) {
+          state.testimonies = tRes.data.map(x => ({ id: x.id, title: x.title, linkedRequestId: x.linked_request_id, content: x.content, date: formatDateStr(x.testimony_date || x.created_at) }));
+        }
+        if (cRes.data && cRes.data.length) {
+          cRes.data.forEach(c => { if (c.name && !state.noteCategories.includes(c.name)) state.noteCategories.push(c.name); });
+        }
+        const mergedMed = [];
+        if (mRes.data) mRes.data.forEach(x => mergedMed.push({ id: x.id, kind: 'oia', category: 'Vie spirituelle', passage: x.passage_ref, obs: x.observation || x.discovery || '', app: x.application || x.commitment || '', date: formatDateStr(x.meditation_date || x.created_at) }));
+        if (nRes.data) nRes.data.forEach(x => mergedMed.push({ id: x.id, kind: 'notes', category: 'Vie spirituelle', passage: x.bible_ref || x.title, obs: x.content, app: '', date: formatDateStr(x.created_at) }));
+        if (mergedMed.length) state.meditations = mergedMed;
+        saveState();
+        render();
+      } catch (e) {}
+    }
+
+    function enterApp() {
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
+      const accBtn = document.getElementById('account-btn');
+      if (accBtn) accBtn.textContent = currentUser ? '☁️' : '📱';
       ensureBibleLoaded();
       render();
+    }
+
+    document.getElementById('enter-demo-btn').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-pass').value;
+      const msg = document.getElementById('auth-msg');
+      if (!email || !password) { msg.textContent = 'Veuillez saisir votre e-mail et mot de passe.'; return; }
+      if (!sb) { enterApp(); return; }
+      msg.textContent = 'Connexion en cours...';
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
+      currentUser = data.user;
+      msg.textContent = '';
+      enterApp();
+      syncFromCloud();
     });
+
+    document.getElementById('signup-btn').addEventListener('click', async () => {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-pass').value;
+      const msg = document.getElementById('auth-msg');
+      if (!email || password.length < 6) { msg.textContent = 'Saisissez un e-mail et un mot de passe (6+ caractères).'; return; }
+      if (!sb) { msg.textContent = 'Service indisponible hors ligne.'; return; }
+      msg.textContent = 'Création du compte...';
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) { msg.textContent = 'Erreur : ' + error.message; return; }
+      if (data.session && data.user) {
+        currentUser = data.user;
+        msg.textContent = '';
+        enterApp();
+        syncFromCloud();
+      } else {
+        msg.textContent = 'Compte créé ! Vérifiez votre boîte mail puis connectez-vous.';
+      }
+    });
+
+    document.getElementById('offline-btn').addEventListener('click', () => {
+      currentUser = null;
+      enterApp();
+    });
+
+    document.getElementById('account-btn').addEventListener('click', () => {
+      openModal(`
+        <span class="eyebrow">COMPTE &amp; SYNCHRONISATION</span>
+        <h3 style="color:var(--primary);margin:4px 0 8px;">${currentUser ? escapeHtml(currentUser.email) : 'Mode hors ligne'}</h3>
+        <p class="muted" style="margin-bottom:12px;">${currentUser ? 'Vos notes et prières sont synchronisées avec votre compte privé.' : 'Vos données sont enregistrées localement sur cet appareil.'}</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn-secondary" id="m-cancel">Fermer</button>
+          ${currentUser ? '<button class="btn-primary" id="sync-now-btn">Synchroniser</button><button class="btn-secondary" id="logout-btn">Déconnexion</button>' : '<button class="btn-primary" id="go-login-btn">Se connecter</button>'}
+        </div>
+      `);
+      document.getElementById('m-cancel').onclick = closeModal;
+      const sBtn = document.getElementById('sync-now-btn');
+      if (sBtn) sBtn.onclick = async () => { closeModal(); await syncFromCloud(); showToast('Synchronisation terminée.'); };
+      const lBtn = document.getElementById('logout-btn');
+      if (lBtn) lBtn.onclick = async () => { if (sb) await sb.auth.signOut(); currentUser = null; closeModal(); document.getElementById('app-shell').classList.add('hidden'); document.getElementById('auth-screen').classList.remove('hidden'); };
+      const gBtn = document.getElementById('go-login-btn');
+      if (gBtn) gBtn.onclick = () => { closeModal(); document.getElementById('app-shell').classList.add('hidden'); document.getElementById('auth-screen').classList.remove('hidden'); };
+    });
+
     document.querySelectorAll('[data-pole]').forEach(b => b.addEventListener('click', () => navigate(b.dataset.pole)));
     document.getElementById('top-action-btn').addEventListener('click', () => { state.pole='priere'; state.priereTab='testimonies'; saveState(); render(); });
     document.getElementById('sound-toggle-btn').addEventListener('click', () => { state.soundEnabled = !state.soundEnabled; saveState(); if (state.soundEnabled) playPageTurn(); render(); });
     document.getElementById('reset-demo-btn').addEventListener('click', () => { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); saveState(); render(); showToast('Données réinitialisées.'); });
+
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        if (data && data.session && data.session.user) {
+          currentUser = data.session.user;
+          enterApp();
+          syncFromCloud();
+        }
+      }).catch(() => {});
+    }
 
   </script>
   <script>
