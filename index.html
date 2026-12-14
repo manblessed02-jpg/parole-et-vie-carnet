@@ -197,16 +197,22 @@
     }
     .subtab-btn.active { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); }
 
-    @keyframes pageTurn {
-      0% { opacity: 0.45; transform: translateX(10px) rotateY(-4deg); }
-      100% { opacity: 1; transform: translateX(0) rotateY(0); }
+    @keyframes pageTurnNext {
+      0% { opacity: 0.35; transform: perspective(900px) rotateY(15deg) translateX(22px); }
+      100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); }
     }
-    .page-flipping { animation: pageTurn 0.24s ease-out; }
+    @keyframes pageTurnPrev {
+      0% { opacity: 0.35; transform: perspective(900px) rotateY(-15deg) translateX(-22px); }
+      100% { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); }
+    }
+    .page-flip-next { transform-origin: left center; animation: pageTurnNext 0.30s cubic-bezier(0.22, 1, 0.36, 1); }
+    .page-flip-prev { transform-origin: left center; animation: pageTurnPrev 0.30s cubic-bezier(0.22, 1, 0.36, 1); }
 
     .notebook-stage {
       flex: 1; min-height: 0; background: var(--paper); border: 1px solid #E4DBC6; border-radius: 16px;
       padding: 14px 18px 12px 50px; position: relative; box-shadow: 0 8px 22px rgba(32, 26, 14, 0.06);
       display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+      perspective: 1100px; touch-action: pan-y;
     }
     .notebook-stage::before {
       content: ""; position: absolute; left: 38px; top: 0; bottom: 0; width: 2px; background: rgba(208, 92, 92, 0.45);
@@ -321,6 +327,8 @@
     }
 
   </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -436,86 +444,177 @@
 
     const MASTER_ENTITIES = {
       jericho: {
-        title: 'Jéricho', badge: 'Lieu biblique', x: 222, y: 132,
+        title: 'Jéricho', badge: 'Lieu biblique', lat: 31.8711, lng: 35.4444, zoom: 11,
         resume: 'Ville oasis dans la vallée du Jourdain, près de la mer Morte, l’une des cités fortifiées les plus anciennes.',
         histoire: 'Carrefour vers les hautes terres de Juda (Josué 6), fréquentée au Ier siècle (Zachée). Les datations de Tell es-Sultan restent débattues.',
-        carte: 'Altitude : ~250 m sous le niveau de la mer · ~27 km à l’est de Jérusalem.',
+        carte: '31.87° N, 35.44° E · Altitude : ~250 m sous le niveau de la mer · ~27 km à l’est de Jérusalem.',
         passages: 'Josué 2 · Josué 6 · 2 Rois 2:19-22 · Luc 18:35-43 · Luc 19:1-10'
       },
       jerusalem: {
-        title: 'Jérusalem', badge: 'Lieu biblique', x: 186, y: 142,
+        title: 'Jérusalem', badge: 'Lieu biblique', lat: 31.7767, lng: 35.2345, zoom: 12,
         resume: 'Cité sur les monts de Judée, capitale sous David et siège du Temple.',
         histoire: 'Premier Temple sous Salomon, destruction vers 586 av. J.-C., reconstruction (Second Temple), centre du ministère final de Jésus.',
-        carte: 'Altitude : ~750 m · Entre les vallées du Cédron et de Hinnom.',
+        carte: '31.78° N, 35.23° E · Altitude : ~750 m · Entre les vallées du Cédron et de Hinnom.',
         passages: '2 Samuel 5 · Psaume 122 · Néhémie 2 · Luc 19:41-44 · Actes 1–2'
       },
       bethleem: {
-        title: 'Bethléem', badge: 'Lieu biblique', x: 180, y: 156,
+        title: 'Bethléem', badge: 'Lieu biblique', lat: 31.7054, lng: 35.2024, zoom: 12,
         resume: 'Bourg de Judée à environ 9 km au sud de Jérusalem, cité de David et lieu de naissance de Jésus.',
         histoire: 'Mentionnée dès Genèse 35 (tombeau de Rachel), associée à Ruth et Boaz, puis à l’onction de David et à la Nativité.',
-        carte: 'Altitude : ~775 m · Monts de Judée, à ~9 km au sud de Jérusalem.',
+        carte: '31.71° N, 35.20° E · Altitude : ~775 m · Monts de Judée, à ~9 km au sud de Jérusalem.',
         passages: 'Ruth 1–4 · 1 Samuel 16 · Michée 5:1 · Matthieu 2:1-6 · Luc 2:1-15'
       },
       galilee: {
-        title: 'Lac de Galilée', badge: 'Région biblique', x: 224, y: 52,
+        title: 'Lac de Galilée', badge: 'Région biblique', lat: 32.8231, lng: 35.5831, zoom: 10,
         resume: 'Lac d’eau douce au nord d’Israël (mer de Tibériade / Génésareth), cœur du ministère public de Jésus.',
         histoire: 'Bordé par Capernaüm, Bethsaïda et Tibériade ; centre de la pêche et des enseignements en paraboles.',
-        carte: 'Altitude : ~210 m sous le niveau de la mer · ~21 km de long sur 13 km de large.',
+        carte: '32.82° N, 35.58° E · Altitude : ~210 m sous le niveau de la mer · ~21 km × 13 km.',
         passages: 'Matthieu 4:18-22 · Marc 4:35-41 · Luc 5:1-11 · Jean 6:1-21 · Jean 21'
       }
     };
 
+    let activeLeafletMap = null;
     function renderBiblicalMap(selectedId) {
-      const pins = [
-        { id: 'galilee', label: 'Galilée', x: 224, y: 52 },
-        { id: 'jericho', label: 'Jéricho', x: 222, y: 132 },
-        { id: 'jerusalem', label: 'Jérusalem', x: 186, y: 142 },
-        { id: 'bethleem', label: 'Bethléem', x: 180, y: 156 }
-      ];
+      const ent = MASTER_ENTITIES[selectedId] || MASTER_ENTITIES.jericho;
       return `
-        <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:center;">
-          <svg viewBox="0 0 320 195" style="width:100%;max-height:210px;border-radius:12px;border:1px solid var(--line);background:#F5F0E1;">
-            <!-- Mer Méditerranée -->
-            <path d="M0,0 L125,0 C118,45 104,95 82,155 L65,195 L0,195 Z" fill="#CFE6FA" stroke="#8FBCE6" stroke-width="1.2"/>
-            <text x="42" y="98" font-size="9" fill="#2A5E91" font-weight="700" text-anchor="middle" transform="rotate(-14 42 98)">Mer Méditerranée</text>
-            <!-- Relief / Terres -->
-            <path d="M150,25 Q185,95 170,170" fill="none" stroke="#DFD4BA" stroke-width="14" stroke-linecap="round" opacity="0.55"/>
-            <text x="155" y="102" font-size="8" fill="#8C7B58" text-anchor="middle">Samarie</text>
-            <text x="152" y="168" font-size="8" fill="#8C7B58" text-anchor="middle">Judée</text>
-            <!-- Lac de Galilée -->
-            <ellipse cx="228" cy="52" rx="11" ry="16" fill="#7EC0EE" stroke="#2D78B8" stroke-width="1.2"/>
-            <!-- Fleuve Jourdain -->
-            <path d="M228,68 C225,88 232,108 228,138" fill="none" stroke="#5AA7DF" stroke-width="2.4" stroke-linecap="round"/>
-            <text x="242" y="104" font-size="8" fill="#2A5E91">Jourdain</text>
-            <!-- Mer Morte -->
-            <ellipse cx="228" cy="162" rx="12" ry="24" fill="#6BB1E3" stroke="#2D78B8" stroke-width="1.2"/>
-            <text x="262" y="164" font-size="8" fill="#2A5E91" font-weight="600">Mer Morte</text>
-            <!-- Nazareth repère -->
-            <circle cx="192" cy="54" r="3" fill="#6B7C93"/>
-            <text x="184" y="51" font-size="7.5" fill="#4E607A" text-anchor="end">Nazareth</text>
-            <!-- Lieux cliquables -->
-            ${pins.map(pt => {
-              const active = pt.id === selectedId;
-              const labelX = pt.id === 'jerusalem' || pt.id === 'bethleem' ? pt.x - 10 : pt.x + 10;
-              const anchor = pt.id === 'jerusalem' || pt.id === 'bethleem' ? 'end' : 'start';
-              return `
-                <g data-master="${pt.id}" style="cursor:pointer;">
-                  ${active ? `<circle cx="${pt.x}" cy="${pt.y}" r="11" fill="#C9972C" opacity="0.26"/>` : ''}
-                  <circle cx="${pt.x}" cy="${pt.y}" r="${active ? 5.5 : 4}" fill="${active ? '#C9972C' : '#0B2A52'}" stroke="#fff" stroke-width="1.5"/>
-                  <text x="${labelX}" y="${pt.y + 3}" font-size="${active ? '9.5' : '8.5'}" font-weight="${active ? '700' : '600'}" fill="${active ? '#0B2A52' : '#354863'}" text-anchor="${anchor}">${pt.label}</text>
-                </g>
-              `;
-            }).join('')}
-            <!-- Boussole -->
-            <g transform="translate(292,24)">
-              <circle cx="0" cy="0" r="12" fill="#fff" opacity="0.85" stroke="#CBD8EA"/>
-              <text x="0" y="-3" font-size="7" font-weight="700" fill="#0B2A52" text-anchor="middle">N</text>
-              <path d="M0,-1 L-3,6 L0,4 L3,6 Z" fill="#C9972C"/>
-            </g>
-          </svg>
-          <p style="font-size:13px;line-height:1.45;margin:0;color:var(--muted);text-align:center;">${escapeHtml(MASTER_ENTITIES[selectedId].carte)}</p>
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;">
+          <div id="biblical-map-box" style="flex:1;min-height:170px;width:100%;border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#EAE6DC;position:relative;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:5px 8px;background:#F8FAFD;border:1px solid var(--line);border-radius:8px;font-size:11px;color:var(--primary);">
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#C9972C;border:1.5px solid #fff;box-shadow:0 0 0 1px #C9972C;"></span><b>Site actif</b></span>
+            <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:9px;height:9px;border-radius:50%;background:#0B2A52;border:1.5px solid #fff;"></span>Autres lieux</span>
+            <span style="color:var(--muted);">Relief topographique · ${escapeHtml(ent.carte)}</span>
+          </div>
         </div>
       `;
+    }
+
+    function initBiblicalMap() {
+      const box = document.getElementById('biblical-map-box');
+      if (!box) return;
+      if (activeLeafletMap) { try { activeLeafletMap.remove(); } catch (e) {} activeLeafletMap = null; }
+      const ent = MASTER_ENTITIES[state.selectedMasterId] || MASTER_ENTITIES.jericho;
+      if (window.L && navigator.onLine !== false) {
+        try {
+          activeLeafletMap = L.map(box, { zoomControl: true, attributionControl: false }).setView([ent.lat, ent.lng], ent.zoom);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 16
+          }).addTo(activeLeafletMap);
+          L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(activeLeafletMap);
+          Object.entries(MASTER_ENTITIES).forEach(([id, item]) => {
+            const active = id === state.selectedMasterId;
+            const marker = L.circleMarker([item.lat, item.lng], {
+              radius: active ? 9 : 6,
+              fillColor: active ? '#C9972C' : '#0B2A52',
+              color: '#ffffff',
+              weight: 2,
+              opacity: 1,
+              fillOpacity: 0.95
+            }).addTo(activeLeafletMap);
+            marker.bindTooltip(item.title, { permanent: active, direction: 'top', offset: [0, -6] });
+            marker.on('click', () => { state.selectedMasterId = id; saveState(); render(); });
+          });
+          setTimeout(() => { if (activeLeafletMap) activeLeafletMap.invalidateSize(); }, 80);
+          return;
+        } catch (e) {}
+      }
+      box.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">Carte topographique indisponible hors ligne.<br>${escapeHtml(ent.carte)}</div>`;
+    }
+
+    const CHAPTER_STUDY = {
+      'Genèse 1': { contexte: 'Récit fondateur de la Création ordonnée par la Parole de Dieu en six jours, culminant dans le sabbat.', mots: '« Créa » (bara) : action divine exclusive ; « Souffle » (rouah) : Esprit de Dieu qui plane.', refs: 'Psaume 33:6 · Jean 1:1-3 · Hébreux 11:3', eviter: 'Ne pas lire le texte poétique et théologique comme un manuel de physique moderne.' },
+      'Exode 20': { contexte: 'Don des Dix Commandements au mont Sinaï après la délivrance d’Égypte : la grâce précède la loi.', mots: '« Loi / Enseignement » (torah) : instruction paternelle ; « Jaloux » (qanna) : amour exclusif.', refs: 'Deutéronome 5:6-21 · Matthieu 22:37-40 · Romains 13:8-10', eviter: 'Ne pas séparer les commandements de l’alliance qui libère (v. 2).' },
+      'Psaumes 23': { contexte: 'Psaume de David issu de l’expérience pastorale en Judée, exprimant une confiance paisible.', mots: '« Berger » (ro’eh) : soin continu ; « Restaure » (yeshovev) : ramener au repos.', refs: 'Ézéchiel 34:11-16 · Jean 10:11-14 · 1 Pierre 2:25', eviter: 'Ne pas lire « je ne manquerai de rien » comme une absence d’épreuves.' },
+      'Psaumes 51': { contexte: 'Prière de repentance de David après sa faute avec Bath-Schéba, implorant la purification intérieure.', mots: '« Grâce » (hesed) : bonté fidèle ; « Purifie » (tahar) : rendre rituellement et moralement net.', refs: '2 Samuel 12:1-13 · 1 Jean 1:9 · Hébreux 9:14', eviter: 'Ne pas réduire la repentance à une culpabilité stérile sans espérance de restauration.' },
+      'Psaumes 91': { contexte: 'Psaume de confiance proclamant la protection du Très-Haut pour celui qui demeure sous son abri.', mots: '« Abri » (seter) : refuge secret ; « Fidélité » (emeth) : vérité solide comme un bouclier.', refs: 'Psaume 121 · Matthieu 4:6 · Luc 10:19', eviter: 'Ne pas tenter Dieu en détournant ce psaume hors de l’obéissance (voir Matthieu 4:6-7).' },
+      'Ésaïe 53': { contexte: 'Quatrième chant du Serviteur souffrant, annonçant le Messie qui porte les péchés de son peuple.', mots: '« Transpercé » (meholal) : blessé à mort ; « Paix » (shalom) : réconciliation complète.', refs: 'Actes 8:32-35 · 1 Pierre 2:22-25 · Romains 4:25', eviter: 'Ne pas dissocier l’humiliation du Serviteur de sa victoire finale (v. 10-12).' },
+      'Matthieu 5': { contexte: 'Ouverture du Sermon sur la Montagne : Jésus révèle la justice du Royaume et accomplit la Loi.', mots: '« Heureux » (makarioi) : bénis de Dieu ; « Accompli » (plērōsai) : mener à sa plénitude.', refs: 'Psaume 1 · Luc 6:20-26 · Romains 8:3-4', eviter: 'Ne pas transformer les Béatitudes en conditions légalistes plutôt qu’en grâce offerte.' },
+      'Luc 1': { contexte: 'Prologue adressé à Théophile fondé sur des témoins oculaires, suivi des annonces à Zacharie et à Marie.', mots: '« Exactitude » (akribōs) : enquête rigoureuse ; « Grâce » (charis) : faveur imméritée ; « Servante » (doulē).', refs: 'Ésaïe 7:14 · 1 Samuel 2:1-10 · Jean 1:1-14', eviter: 'Ne pas réduire le Magnificat de Marie à un simple chant sentimental : il célèbre la fidélité de Dieu envers Israël.' },
+      'Luc 15': { contexte: 'Trois paraboles (brebis, drachme, fils prodigue) répondant aux reproches sur l’accueil des pécheurs.', mots: '« Repentance » (metanoia) : changement de cœur ; « Ému de compassion » (esplanchnisthē).', refs: 'Ézéchiel 34:16 · Jean 10:11 · Éphésiens 2:4-5', eviter: 'Ne pas oublier le frère aîné : la parabole interpelle aussi la dureté de cœur religieuse.' },
+      'Jean 1': { contexte: 'Prologue théologique présentant Jésus comme le Verbe éternel fait chair, lumière et grâce.', mots: '« Parole » (Logos) : Sagesse et Révélation de Dieu ; « Habité » (eskēnōsen) : dressé sa tente.', refs: 'Genèse 1:1 · Exode 25:8 · Colossiens 1:15-19', eviter: 'Ne pas lire « au commencement » comme un simple début temporel : le Verbe préexiste à toute création.' },
+      'Jean 3': { contexte: 'Entretien nocturne avec Nicodème sur la nouvelle naissance par l’Esprit et l’amour de Dieu pour le monde.', mots: '« De nouveau / d’en haut » (anōthen) : double sens ; « Croire » (pisteuō) : s’appuyer avec confiance.', refs: 'Nombres 21:8-9 · Ézéchiel 36:25-27 · Romains 5:8', eviter: 'Ne pas réduire la nouvelle naissance à un simple effort moral humain.' },
+      'Actes 2': { contexte: 'Effusion du Saint-Esprit à la Pentecôte, prédication de Pierre et naissance de l’Église de Jérusalem.', mots: '« Esprit » (pneuma) : souffle de vie ; « Communion » (koinōnia) : partage fraternel.', refs: 'Joël 2:28-32 · Luc 24:49 · 1 Corinthiens 12:13', eviter: 'Ne pas isoler les signes extérieurs de la prédication centrée sur Christ ressuscité.' },
+      'Romains 8': { contexte: 'Sommet de l’épître : vie par l’Esprit, filiation divine, espérance de la création et amour indéfectible.', mots: '« Condamnation » (katakrima) : verdict ; « Abba » : terme araméen filial ; « Plus que vainqueurs » (hypernikōmen).', refs: 'Jean 5:24 · Galates 4:6-7 · 1 Jean 4:18', eviter: 'Ne pas lire « toutes choses concourent au bien » comme une négation de la souffrance présente.' },
+      '1 Corinthiens 13': { contexte: 'Hymne à l’amour placé au cœur de l’enseignement sur les dons spirituels à Corinthe.', mots: '« Amour » (agapē) : don volontaire et fidèle ; « En vain » (kenos) : sans fruit spirituel.', refs: 'Jean 13:34-35 · Romains 13:10 · 1 Jean 4:7-12', eviter: 'Ne pas en faire un poème romantique détaché de l’unité de l’Église.' },
+      'Éphésiens 6': { contexte: 'Exhortations familiales et revêtement de l’armure de Dieu pour tenir ferme dans le combat spirituel.', mots: '« Armure complète » (panoplia) ; « Tenir ferme » (stēnai) : garder la position.', refs: 'Ésaïe 59:17 · 2 Corinthiens 10:3-5 · 1 Pierre 5:8-9', eviter: 'Ne pas oublier que le combat vise des réalités spirituelles et s’appuie sur la prière (v. 18).' },
+      'Apocalypse 21': { contexte: 'Vision finale des nouveaux cieux, de la nouvelle terre et de la Jérusalem céleste où Dieu habite avec les siens.', mots: '« Nouveau » (kainos) : renouvelé en qualité ; « Demeure » (skēnē) : tabernacle.', refs: 'Ésaïe 65:17 · Ézéchiel 48:35 · 2 Pierre 3:13', eviter: 'Ne pas spéculer sur les matériaux symboliques au détriment de l’espérance centrale : Dieu avec nous.' }
+    };
+
+    const BOOK_STUDY = {
+      'Genèse': { contexte: 'Livre des origines : Création, chute, déluge et appel des patriarches (Abraham, Isaac, Jacob, Joseph).', mots: '« Alliances » (berith) · « Descendance » (zera) · « Bénédiction » (berakah).', refs: 'Romains 4 · Galates 3 · Hébreux 11:1-22', eviter: 'Ne pas idéaliser les patriarches : leurs fautes soulignent la fidélité de Dieu.' },
+      'Exode': { contexte: 'Délivrance d’Israël hors d’Égypte, Pâque, alliance du Sinaï et construction du Tabernacle.', mots: '« Racheter » (ga’al) · « Pâque » (pesah) · « Gloire » (kavod).', refs: '1 Corinthiens 10:1-6 · Hébreux 9 · Apocalypse 15:3', eviter: 'Ne pas réduire les plaies à du folklore : elles manifestent la souveraineté de Dieu.' },
+      'Lévitique': { contexte: 'Règles de sainteté, sacrifices et fêtes liturgiques permettant à un peuple pécheur d’approcher un Dieu saint.', mots: '« Saint » (qadosh) : mis à part · « Expiation » (kippur) : couvrir/réconcilier.', refs: 'Hébreux 9–10 · Romains 12:1 · 1 Pierre 1:15-16', eviter: 'Ne pas trouver le livre aride sans voir comment Christ accomplit chaque sacrifice.' },
+      'Nombres': { contexte: 'Marche d’Israël au désert du Sinaï vers Canaan : recensements, murmures, discipline et fidélité divine.', mots: '« Désert » (midbar) · « Nuée » (anan) · « Murmurer » (lun).', refs: '1 Corinthiens 10:1-11 · Jean 3:14 · Hébreux 3–4', eviter: 'Ne pas oublier que la fidélité de Dieu demeure malgré l’incrédulité du peuple.' },
+      'Deutéronome': { contexte: 'Discours d’adieu de Moïse dans les plaines de Moab : rappel de la Loi et appel à aimer Dieu de tout cœur.', mots: '« Écoute » (shema) · « Aimer » (ahav) · « Cœur » (levav).', refs: 'Matthieu 4:4-10 · Marc 12:29-30 · Romains 10:6-8', eviter: 'Ne pas y voir un légalisme froid : l’obéissance découle de l’amour.' },
+      'Josué': { contexte: 'Entrée en Terre promise sous la conduite de Josué, conquête et partage du pays entre les tribus.', mots: '« Fortifie-toi » (hazaq) · « Héritage » (nahalah) · « Repos » (menuhah).', refs: 'Hébreux 4:8-9 · Actes 7:45 · Éphésiens 1:11', eviter: 'Ne pas transposer les guerres théocratiques d’Israël en violences politiques actuelles.' },
+      'Juges': { contexte: 'Cycles d’infidélité, d’oppression, de cri vers Dieu et de délivrance par des juges imparfaits.', mots: '« Délivrer » (yasha) · « Esprit » (rouah) · « Roi » (melek).', refs: 'Hébreux 11:32 · 1 Samuel 12:9-11', eviter: 'Ne pas prendre les actes des juges comme des modèles moraux automatiques.' },
+      'Ruth': { contexte: 'Histoire familiale à Bethléem au temps des juges : loyauté de Ruth la Moabite et rachat par Boaz.', mots: '« Bonté fidèle » (hesed) · « Rédempteur » (go’el).', refs: 'Matthieu 1:5 · Éphésiens 1:7', eviter: 'Ne pas réduire le livre à une idylle : il prépare la lignée royale de David et du Messie.' },
+      '1 Samuel': { contexte: 'Transition des juges à la royauté : ministère de Samuel, règne de Saül et ascension de David.', mots: '« Oint / Messie » (mashiah) · « Cœur » (lev) · « Écouter » (shama).', refs: 'Actes 13:20-23 · Luc 1:46-55', eviter: 'Ne pas juger selon l’apparence extérieure (1 Samuel 16:7).' },
+      '2 Samuel': { contexte: 'Règne de David à Hébron puis Jérusalem, alliance davidique éternelle, faute et conséquences familiales.', mots: '« Alliance » (berith) · « Trône » (kisse) · « Miséricorde » (rahamim).', refs: 'Luc 1:32-33 · Actes 2:30 · Psaume 51', eviter: 'Ne pas minimiser les conséquences du péché même chez un roi pardonné.' },
+      '1 Rois': { contexte: 'Apogée sous Salomon, construction du Temple, puis division du royaume et ministère du prophète Élie.', mots: '« Sagesse » (hokmah) · « Temple » (hekal) · « Hauts lieux » (bamot).', refs: 'Matthieu 12:42 · Jacques 5:17 · Luc 4:25-26', eviter: 'Ne pas confondre prospérité matérielle et fidélité spirituelle durable.' },
+      '2 Rois': { contexte: 'Déclin d’Israël et de Juda, ministère d’Élisée, réformes d’Ézéchias et Josias, puis exil.', mots: '« Parole de l’Éternel » · « Exil » (golah) · « Reste » (she’ar).', refs: 'Luc 4:27 · Hébreux 11:35', eviter: 'Ne pas oublier la patience de Dieu avant les jugements annoncés.' },
+      '1 Chroniques': { contexte: 'Relecture post-exilique de l’histoire depuis Adam jusqu’à David, centrée sur le culte et l’arche.', mots: '« Chercher Dieu » (darash) · « Louange » (hodah).', refs: 'Actes 13:22 · Hébreux 1:5', eviter: 'Ne pas sauter les généalogies : elles relient la communauté revenue d’exil aux promesses.' },
+      '2 Chroniques': { contexte: 'Règne de Salomon et des rois de Juda, mettant en valeur les réveils spirituels et l’édit de Cyrus.', mots: '« S’humilier » (kana) · « Prier » (palal) · « Guérir » (rapha).', refs: '2 Chroniques 7:14 · Esdras 1:1-3', eviter: 'Ne pas isoler 7:14 de son contexte d’alliance avec le Temple.' },
+      'Esdras': { contexte: 'Retour des exilés de Babylone, reconstruction du Temple et réforme morale sous la conduite d’Esdras.', mots: '« Main de Dieu » · « Loi » (torah) · « Rebâtir » (banah).', refs: 'Aggée 1 · Zacharie 4 · Jean 2:19-21', eviter: 'Ne pas mépriser les petits commencements (Esdras 3:12).' },
+      'Néhémie': { contexte: 'Reconstruction des murailles de Jérusalem dans l’adversité et renouvellement de l’alliance.', mots: '« Prière » (tephillah) · « Muraille » (homah) · « Joie de l’Éternel ».', refs: 'Jean 4:20-24 · Philippiens 4:4', eviter: 'Ne pas séparer l’action pratique et la prière constante.' },
+      'Esther': { contexte: 'Providence discrète de Dieu préservant le peuple juif en Perse par le courage d’Esther et Mardochée.', mots: '« Délivrance » (hatzalah) · « Jeûne » (tsom).', refs: 'Romains 8:28 · Hébreux 11:34', eviter: 'Ne pas croire Dieu absent parce que son nom n’est pas prononcé.' },
+      'Job': { contexte: 'Dialogue poétique sur la souffrance du juste, l’insuffisance des réponses simplistes et la sagesse de Dieu.', mots: '« Intègre » (tam) · « Rédempteur » (go’el) · « Crainte de Dieu ».', refs: 'Jacques 5:11 · Romains 11:33-36', eviter: 'Ne pas citer les discours des amis de Job comme des vérités absolues (voir Job 42:7).' },
+      'Psaumes': { contexte: 'Recueil de 150 prières et cantiques d’Israël : louange, lamentation, confiance et espérance messianique.', mots: '« Alléluia » (louez Yah) · « Selah » (pause) · « Bonté » (hesed).', refs: 'Luc 24:44 · Éphésiens 5:19 · Colossiens 3:16', eviter: 'Ne pas lire les psaumes de plainte comme un manque de foi : ils enseignent la prière vraie.' },
+      'Proverbes': { contexte: 'Recueil de sagesse pratique fondée sur la crainte de l’Éternel pour la vie quotidienne.', mots: '« Sagesse » (hokmah) · « Crainte » (yir’ah) · « Discernement » (binah).', refs: '1 Corinthiens 1:30 · Jacques 1:5 ; 3:17', eviter: 'Ne pas prendre les proverbes pour des promesses automatiques sans exception.' },
+      'Ecclésiaste': { contexte: 'Méditation lucide du Qohéleth sur le sens de la vie « sous le soleil » et la crainte de Dieu.', mots: '« Vanité / Vapeur » (hevel) · « Temps fixé » (zeman).', refs: 'Romains 8:20 · 1 Corinthiens 15:58', eviter: 'Ne pas s’arrêter au désenchantement sans lire la conclusion (12:13-14).' },
+      'Cantique des cantiques': { contexte: 'Poème lyrique célébrant la beauté de l’amour conjugal voulu par Dieu.', mots: '« Bien-aimé » (dod) · « Flamme de Yah » (8:6).', refs: 'Éphésiens 5:25-32 · Apocalypse 19:7', eviter: 'Ne pas mépriser la bonté de l’amour humain créé par Dieu.' },
+      'Ésaïe': { contexte: 'Grand prophète de Jérusalem annonçant le jugement, le salut universel et le Serviteur messianique.', mots: '« Saint d’Israël » · « Emmanuel » (Dieu avec nous) · « Salut » (yeshuah).', refs: 'Luc 4:17-21 · Romains 9–10 · 1 Pierre 2:24', eviter: 'Ne pas oublier l’alternance constante entre avertissement et consolation.' },
+      'Jérémie': { contexte: 'Prophète des larmes annonçant la chute de Jérusalem et la Nouvelle Alliance gravée sur les cœurs.', mots: '« Nouvelle alliance » (berith hadashah) · « Pardonner » (salah).', refs: 'Hébreux 8:8-12 · Luc 22:20', eviter: 'Ne pas isoler 29:11 du contexte de l’exil et de la persévérance (70 ans).' },
+      'Lamentations': { contexte: 'Cinq poèmes de deuil après la destruction de Jérusalem en 586 av. J.-C., illuminés par 3:22-24.', mots: '« Compassions » (rahamim) · « Fidélité » (emunah).', refs: 'Matthieu 23:37 · 2 Timothée 2:13', eviter: 'Ne pas oublier que la lamentation mène à la confession et à l’espérance.' },
+      'Ézéchiel': { contexte: 'Prêtre prophète en exil à Babylone : visions de la gloire de Dieu, cœur nouveau et Temple restauré.', mots: '« Gloire » (kavod) · « Esprit » (rouah) · « Cœur nouveau ».', refs: 'Jean 3:5 · Apocalypse 21–22', eviter: 'Ne pas lire les visions symboliques de manière littéraliste.' },
+      'Daniel': { contexte: 'Fidélité de jeunes exilés à Babylone et visions apocalyptiques du Royaume éternel du Fils de l’homme.', mots: '« Très-Haut » (Elyon) · « Fils de l’homme » (bar enash).', refs: 'Marc 13:26 · Apocalypse 1:13 ; 11:15', eviter: 'Ne pas calculer des dates prophétiques là où le texte appelle à la fidélité.' },
+      'Osée': { contexte: 'Mariage prophétique illustrant l’amour patient de Dieu face à l’infidélité spirituelle d’Israël.', mots: '« Amour fidèle » (hesed) · « Connaissance de Dieu » (da’ath).', refs: 'Matthieu 9:13 · Romains 9:25-26', eviter: 'Ne pas oublier la tendresse paternelle de Dieu au cœur même des reproches.' },
+      'Joël': { contexte: 'Invasion de sauterelles comme appel à la repentance, suivie de la promesse du don de l’Esprit.', mots: '« Jour de l’Éternel » · « Déchirer son cœur ».', refs: 'Actes 2:16-21 · Romains 10:13', eviter: 'Ne pas limiter la promesse de l’Esprit au seul contexte ancien.' },
+      'Amos': { contexte: 'Berger de Tekoa dénonçant l’injustice sociale et le culte hypocrite au royaume du Nord.', mots: '« Droit » (mishpat) · « Justice » (tsedaqah).', refs: 'Actes 15:16-17 · Luc 6:24', eviter: 'Ne pas dissocier piété personnelle et justice envers les pauvres.' },
+      'Abdias': { contexte: 'Plus court livre de l’Ancien Testament : jugement de l’orgueil d’Édom et souveraineté de l’Éternel.', mots: '« Orgueil » (zadon) · « Règne » (melukah).', refs: 'Jacques 4:6 · Apocalypse 11:15', eviter: 'Ne pas négliger l’avertissement contre la joie devant le malheur d’autrui.' },
+      'Jonas': { contexte: 'Prophète réticent envoyé à Ninive : révélation de la compassion universelle de Dieu.', mots: '« Compassion » (hus) · « Salut » (yeshu’atah).', refs: 'Matthieu 12:39-41 · Luc 11:29-32', eviter: 'Ne pas s’arrêter au grand poisson : le cœur du livre est la miséricorde de Dieu.' },
+      'Michée': { contexte: 'Prophète rural dénonçant la corruption et annonçant la naissance du chef à Bethléem.', mots: '« Pratiquer la justice » · « Marcher humblement » (tsana).', refs: 'Matthieu 2:5-6 · Jacques 1:27', eviter: 'Ne pas oublier la définition claire de la vraie piété en 6:8.' },
+      'Nahum': { contexte: 'Annonce de la chute de Ninive, capitale assyrienne oppressive, comme consolation pour Juda.', mots: '« Refuge » (ma’oz) · « Patience » (erek appayim).', refs: 'Romains 10:15 · Ésaïe 52:7', eviter: 'Ne pas lire ce jugement sans noter la patience préalable de Dieu (1:3).' },
+      'Habakuk': { contexte: 'Dialogue sincère avec Dieu sur le mal : « Le juste vivra par sa foi » et louange dans l’épreuve.', mots: '« Foi / Fidélité » (emunah) · « Sentinelle ».', refs: 'Romains 1:17 · Galates 3:11 · Hébreux 10:38', eviter: 'Ne pas craindre d’apporter ses questions honnêtes à Dieu dans la prière.' },
+      'Sophonie': { contexte: 'Avertissement du Jour de l’Éternel suivi d’un chant de joie : Dieu se réjouit au milieu d’un reste humble.', mots: '« Humilité » (anawah) · « Se réjouir » (gil).', refs: 'Jean 14:27 · Philippiens 4:4', eviter: 'Ne pas manquer la promesse extraordinaire de 3:17.' },
+      'Aggée': { contexte: 'Exhortation à reconstruire le Temple après l’exil plutôt que de négliger la maison de Dieu.', mots: '« Considérez vos voies » · « Gloire future ».', refs: 'Hébreux 12:26 · 1 Corinthiens 3:16', eviter: 'Ne pas séparer nos priorités matérielles de notre consécration.' },
+      'Zacharie': { contexte: 'Visions encourageant les bâtisseurs, annonces du Roi humble sur un ânon et du Berger frappé.', mots: '« Par mon Esprit » (4:6) · « Germe » (tsemah).', refs: 'Matthieu 21:5 ; 26:31 · Jean 19:37', eviter: 'Ne pas séparer la première et la seconde venue du Messie.' },
+      'Malachie': { contexte: 'Dernier prophète de l’Ancien Testament : appel à la fidélité dans le culte et annonce du messager.', mots: '« Honorer » (kaved) · « Soleil de justice ».', refs: 'Matthieu 11:10 · Luc 1:78', eviter: 'Ne pas lire le chapitre 3 uniquement sous l’angle financier sans la repentance du cœur.' },
+      'Matthieu': { contexte: 'Évangile présentant Jésus comme le Roi-Messie fils de David et d’Abraham, accomplissant les Écritures.', mots: '« Royaume des cieux » (basileia) · « Accompli » (plērōthē).', refs: 'Ésaïe 7–11 · Actes 1:8', eviter: 'Ne pas opposer grâce et enseignement éthique du Sermon sur la Montagne.' },
+      'Marc': { contexte: 'Évangile vif centré sur l’action et l’autorité de Jésus, Serviteur venu donner sa vie en rançon.', mots: '« Aussitôt » (euthys) · « Rançon » (lytron).', refs: 'Ésaïe 53 · Philippiens 2:5-11', eviter: 'Ne pas sous-estimer la profondeur théologique sous la brièveté du récit.' },
+      'Luc': { contexte: 'Récit documenté adressé à Théophile, soulignant la compassion de Jésus pour les humbles, les femmes et les nations.', mots: '« Grâce » (charis) · « Sauveur » (sōtēr) · « Esprit » (pneuma).', refs: 'Actes 1:1-8 · Ésaïe 61:1-2', eviter: 'Ne pas lire Luc sans son second volume, le livre des Actes.' },
+      'Jean': { contexte: 'Évangile spirituel structuré autour de sept signes et sept « Je suis » pour susciter la foi en Christ.', mots: '« Signe » (sēmeion) · « Vie éternelle » (zōē aiōnios) · « Demeurer » (menō).', refs: '1 Jean 1–5 · Genèse 1', eviter: 'Ne pas réduire la vie éternelle à une durée future : elle commence dès aujourd’hui en Christ.' },
+      'Actes': { contexte: 'Histoire de l’Église primitive guidée par le Saint-Esprit, de Jérusalem jusqu’à Rome.', mots: '« Témoin » (martys) · « Puissance » (dynamis) · « Unanimement » (homothumadon).', refs: 'Luc 24:47-49 · Romains 15:19', eviter: 'Ne pas transformer chaque événement historique isolé en norme obligatoire.' },
+      'Romains': { contexte: 'Exposé magistral de l’Évangile : justification par la foi, vie dans l’Esprit, plan pour Israël et unité.', mots: '« Justification » (dikaiosynē) · « Grâce » (charis) · « Foi » (pistis).', refs: 'Habakuk 2:4 · Galates 2–5', eviter: 'Ne pas lire les chapitres 1–8 sans l’application concrète des chapitres 12–15.' },
+      '1 Corinthiens': { contexte: 'Réponses pastorales de Paul aux divisions, désordres moraux, questions sur les dons et la résurrection.', mots: '« Croix » (stauros) · « Édifier » (oikodomeō) · « Amour » (agapē).', refs: '2 Corinthiens · Éphésiens 4', eviter: 'Ne pas rechercher les dons spirituels sans l’amour et l’ordre fraternel.' },
+      '2 Corinthiens': { contexte: 'Lettre très personnelle sur la faiblesse humaine comme écrin de la puissance et de la consolation de Dieu.', mots: '« Consolation » (paraklēsis) · « Faiblesse » (astheneia) · « Réconciliation ».', refs: 'Ésaïe 53 · Philippiens 3:10', eviter: 'Ne pas confondre succès extérieur et authenticité apostolique.' },
+      'Galates': { contexte: 'Défense vigoureuse de la liberté chrétienne et du salut par la foi seule, produisant le fruit de l’Esprit.', mots: '« Liberté » (eleutheria) · « Esprit » (pneuma) · « Fruit » (karpos).', refs: 'Romains 3–8 · Actes 15', eviter: 'Ne pas confondre liberté en Christ et licence pour la chair (5:13).' },
+      'Éphésiens': { contexte: 'Panorama du dessein éternel de Dieu : l’Église unie en Christ, sauvée par grâce et appelée à marcher dans la lumière.', mots: '« En Christ » (en Christō) · « Grâce » (charis) · « Mystère » (mystērion).', refs: 'Colossiens 1–3 · Jean 17:20-23', eviter: 'Ne pas oublier que la vie chrétienne est d’abord fondée sur ce que Dieu a accompli (chap. 1–3).' },
+      'Philippiens': { contexte: 'Lettre de joie écrite en prison, célébrant l’humilité du Christ et la paix qui garde les cœurs.', mots: '« Joie » (chara) · « Pensée / Attitude » (phroneō) · « Paix » (eirēnē).', refs: 'Ésaïe 45:23 · Matthieu 6:25-34', eviter: 'Ne pas lire 4:13 (« Je puis tout ») comme un slogan de réussite sans le contexte du contentement.' },
+      'Colossiens': { contexte: 'Suprématie cosmique et plénitude du Christ face aux philosophies humaines et pratiques légalistes.', mots: '« Plénitude » (plērōma) · « Image » (eikōn) · « Reconnaissant » (eucharistos).', refs: 'Jean 1:1-18 · Hébreux 1:1-4', eviter: 'Ne pas ajouter d’intermédiaires spirituels à l’œuvre suffisante du Christ.' },
+      '1 Thessaloniciens': { contexte: 'Encouragement à une jeune Église dans la persécution, avec l’espérance du retour du Seigneur.', mots: '« Espérance » (elpis) · « Sanctification » (hagiasmos) · « Avènement » (parousia).', refs: 'Matthieu 24 · 1 Corinthiens 15:51-52', eviter: 'Ne pas laisser l’attente eschatologique mener à l’oisiveté (4:11).' },
+      '2 Thessaloniciens': { contexte: 'Clarifications sur le retour de Christ et exhortation au travail paisible et à la persévérance.', mots: '« Persévérance » (hypomonē) · « Consolation » · « Fidèle » (pistos).', refs: 'Daniel 7 · Matthieu 24:4-14', eviter: 'Ne pas céder à la panique face aux rumeurs sur les temps de la fin.' },
+      '1 Timothée': { contexte: 'Conseils à Timothée pour l’ordre de l’Église à Éphèse, la saine doctrine et la piété.', mots: '« Piété » (eusebeia) · « Saine doctrine » · « Dépôt » (parathēkē).', refs: 'Tite 1–2 · Actes 20:17-35', eviter: 'Ne pas séparer la rigueur doctrinale de l’amour et de la prière pour tous.' },
+      '2 Timothée': { contexte: 'Testament spirituel de Paul avant son martyre : appel à ranimer le don de Dieu et à garder la Parole.', mots: '« Inspirée de Dieu » (theopneustos) · « Combattre le bon combat ».', refs: '2 Pierre 1:20-21 · Hébreux 4:12', eviter: 'Ne pas craindre l’épreuve dans le service : la Parole n’est jamais liée (2:9).' },
+      'Tite': { contexte: 'Organisation des Églises en Crète : lien indissociable entre grâce qui sauve et bonnes œuvres.', mots: '« Saine » (hygiainō) · « Grâce » (charis) · « Bonnes œuvres » (kala erga).', refs: 'Éphésiens 2:8-10 · Jacques 2:14-26', eviter: 'Ne pas opposer la grâce gratuite à une vie transformée.' },
+      'Philémon': { contexte: 'Billet de Paul intercédant auprès de Philémon pour qu’il accueille Onésime non plus en esclave, mais en frère.', mots: '« Frère bien-aimé » (adelphos) · « Entrailles / Cœur » (splanchna).', refs: 'Galates 3:28 · Colossiens 4:9', eviter: 'Ne pas ignorer la portée libératrice de la fraternité chrétienne dans ce court billet.' },
+      'Hébreux': { contexte: 'Supériorité absolue de Christ (Fils, Grand Prêtre et Sacrifice parfait) invitant à tenir ferme dans la foi.', mots: '« Meilleur » (kreittōn) · « Grand Prêtre » (archiereus) · « Foi » (pistis).', refs: 'Lévitique 16 · Psaume 110 · Jérémie 31', eviter: 'Ne pas rétrograder vers les ombres rituelles alors que la réalité est en Christ.' },
+      'Jacques': { contexte: 'Sagesse pratique du christianisme vécu : maîtrise de la langue, accueil des pauvres et foi active.', mots: '« Sagesse » (sophia) · « Loi de liberté » · « Persévérance » (hypomonē).', refs: 'Matthieu 5–7 · Proverbes 1–9', eviter: 'Ne pas opposer Jacques à Paul : Paul parle de la racine (foi), Jacques du fruit visible.' },
+      '1 Pierre': { contexte: 'Espérance vive pour des chrétiens dispersés et éprouvés, appelés à une conduite sainte.', mots: '« Étrangers » (parepidēmoi) · « Pierres vivantes » · « Grâce ».', refs: 'Ésaïe 53 · Psaume 34', eviter: 'Ne pas répondre à l’hostilité par l’agressivité, mais par la douceur et le respect (3:15).' },
+      '2 Pierre': { contexte: 'Appel à croître dans la grâce et la connaissance face aux faux docteurs, en attendant les nouveaux cieux.', mots: '« Connaissance » (epignōsis) · « Patience » (makrothymia).', refs: 'Jude · 2 Timothée 3', eviter: 'Ne pas confondre la patience de Dieu avec un retard ou un oubli de sa promesse (3:9).' },
+      '1 Jean': { contexte: 'Assurance du salut fondée sur la vérité apostolique, l’obéissance et l’amour fraternel concret.', mots: '« Lumière » (phōs) · « Amour » (agapē) · « Demeurer » (menō).', refs: 'Évangile de Jean · 1 Corinthiens 13', eviter: 'Ne pas prétendre aimer Dieu en négligeant son frère visible (4:20).' },
+      '2 Jean': { contexte: 'Courte lettre unissant vérité et amour tout en mettant en garde contre les doctrines qui nient l’incarnation.', mots: '« Vérité » (alētheia) · « Marcher » (peripateō).', refs: '1 Jean 4:1-3 · Jean 14:6', eviter: 'Ne pas sacrifier la vérité sur Christ au nom d’une tolérance floue.' },
+      '3 Jean': { contexte: 'Éloge de l’hospitalité fidèle de Gaïus envers les serviteurs itinérants, face à l’orgueil de Diotrèphe.', mots: '« Collaborateurs » (synergoi) · « Hospitalité ».', refs: 'Matthieu 10:40-42 · Hébreux 13:2', eviter: 'Ne pas sous-estimer l’importance de l’accueil fraternel dans la mission.' },
+      'Jude': { contexte: 'Appel urgent à combattre pour la foi transmise aux saints, conclu par une doxologie magnifique.', mots: '« Gardés » (tēreō) · « Miséricorde » (eleos).', refs: '2 Pierre 2 · Zacharie 3:2', eviter: 'Ne pas oublier la compassion et la louange finale (v. 22-25) au milieu des avertissements.' },
+      'Apocalypse': { contexte: 'Révélation de Jésus-Christ ressuscité fortifiant l’Église persécutée : l’Agneau règne et revient.', mots: '« Révélation » (apokalypsis) · « Agneau » (arnion) · « Vainqueur » (nikōn).', refs: 'Daniel 7–12 · Ésaïe 65–66 · Ézéchiel 40–48', eviter: 'Ne pas oublier que les symboles visent d’abord à consoler et appeler à la fidélité.' }
+    };
+
+    function getStudyForCurrentPassage() {
+      const bIdx = bibleData ? Math.min(state.bibleBookIdx || 0, bibleData.length - 1) : 18;
+      const bookName = bibleData ? bibleData[bIdx].n : 'Psaumes';
+      const chapNum = (state.bibleChapIdx || 0) + 1;
+      const key = bookName + ' ' + chapNum;
+      const data = CHAPTER_STUDY[key] || BOOK_STUDY[bookName] || BOOK_STUDY['Psaumes'];
+      return { title: key, ...data };
     }
 
     function loadState() {
@@ -860,17 +959,19 @@
         `;
       }
       if (state.bibleTab === 'study') {
+        const st = getStudyForCurrentPassage();
+        const isStudy = state.studyMode !== 'read';
         return tabs + `
           <div class="card stage-fill">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h3 style="color:var(--primary);">Psaume 23 — Commentaire d'étude</h3>
-              <button class="btn-secondary" id="toggle-study-mode">${state.studyMode==='study'?'Mode Lecture':'Mode Étude'}</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <h3 style="color:var(--primary);font-size:clamp(15px,4vw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(st.title)} — Commentaire</h3>
+              <button class="btn-secondary" id="toggle-study-mode" style="flex-shrink:0;">${isStudy?'Mode Lecture':'Mode Étude'}</button>
             </div>
             <div class="grid-2">
-              <div class="card" style="background:#FAFBFD;"><b>Contexte</b><p class="muted">Psaume de David issu de l'expérience pastorale en Judée.</p></div>
-              <div class="card" style="background:#FAFBFD;"><b>Mots originaux</b><p class="muted">« Berger » (ro’eh) : soin continu ; « Restaure » (yeshovev) : ramener au repos.</p></div>
-              <div class="card" style="background:#FAFBFD;"><b>Références croisées</b><p class="muted">Ézéchiel 34:11-16 · Jean 10:11-14 · 1 Pierre 2:25</p></div>
-              <div class="card" style="background:#FFFDF7;border-color:var(--gold-border);"><b>À éviter</b><p class="muted">Ne pas lire « je ne manquerai de rien » comme une absence d’épreuves.</p></div>
+              <div class="card" style="background:#FAFBFD;"><b>Contexte</b><p class="muted">${escapeHtml(st.contexte)}</p></div>
+              ${isStudy ? `<div class="card" style="background:#FAFBFD;"><b>Mots originaux</b><p class="muted">${escapeHtml(st.mots)}</p></div>` : ''}
+              <div class="card" style="background:#FAFBFD;"><b>Références croisées</b><p class="muted">${escapeHtml(st.refs)}</p></div>
+              ${isStudy ? `<div class="card" style="background:#FFFDF7;border-color:var(--gold-border);"><b>À éviter</b><p class="muted">${escapeHtml(st.eviter)}</p></div>` : ''}
             </div>
           </div>
         `;
@@ -914,11 +1015,18 @@
       const soundBtn = document.getElementById('sound-toggle-btn');
       if (soundBtn) soundBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
       if (triggerPageAnim) {
-        const nb = c.querySelector('.notebook-body');
-        if (nb) { nb.classList.remove('page-flipping'); void nb.offsetWidth; nb.classList.add('page-flipping'); }
+        const nb = c.querySelector('.notebook-body') || c.querySelector('.bible-verses');
+        if (nb) {
+          nb.classList.remove('page-flip-next', 'page-flip-prev');
+          void nb.offsetWidth;
+          nb.classList.add(triggerPageAnim === 'prev' ? 'page-flip-prev' : 'page-flip-next');
+        }
         triggerPageAnim = false;
       }
       bindEvents();
+      if (state.pole === 'bible' && state.bibleTab === 'master' && state.masterSubTab === 'carte') {
+        initBiblicalMap();
+      }
     }
 
     function openNewMeditModal(prefill) {
@@ -942,6 +1050,88 @@
       };
     }
 
+    function turnPageBy(dir) {
+      if (!dir) return false;
+      if (state.pole === 'priere') {
+        const tabToKey = { journal: ['journal', state.journal.length], requests: ['requests', state.requests.length], appointments: ['appointments', state.appointments.length], intercession: ['intercession', state.intercessions.length], fasting: ['fasting', state.fasts.length], testimonies: ['testimonies', state.testimonies.length] };
+        const info = tabToKey[state.priereTab];
+        if (!info || info[1] <= 1) return false;
+        const [k, len] = info;
+        const cur = Math.min(state.pageIdx[k] || 0, len - 1);
+        const next = Math.max(0, Math.min(len - 1, cur + dir));
+        if (next === cur) return false;
+        state.pageIdx[k] = next;
+        triggerPageAnim = dir > 0 ? 'next' : 'prev';
+        playPageTurn(); saveState(); render();
+        return true;
+      }
+      if (state.pole === 'meditation') {
+        let list = state.meditations.filter(m => m.kind === state.meditTab);
+        if (state.meditTab === 'notes') {
+          if (state.noteCatFilter !== 'Toutes') list = list.filter(m => m.category === state.noteCatFilter);
+          const nq = (state.noteSearch || '').trim().toLowerCase();
+          if (nq) list = list.filter(m => (m.obs + ' ' + m.passage).toLowerCase().includes(nq));
+        }
+        if (list.length <= 1) return false;
+        const cur = Math.min(state.pageIdx.meditation || 0, list.length - 1);
+        const next = Math.max(0, Math.min(list.length - 1, cur + dir));
+        if (next === cur) return false;
+        state.pageIdx.meditation = next;
+        triggerPageAnim = dir > 0 ? 'next' : 'prev';
+        playPageTurn(); saveState(); render();
+        return true;
+      }
+      if (state.pole === 'bible' && state.bibleTab === 'reader') {
+        const chunk = getBibleChunk();
+        if (chunk.totalPages <= 1) return false;
+        const cur = chunk.curPage;
+        const next = Math.max(0, Math.min(chunk.totalPages - 1, cur + dir));
+        if (next === cur) return false;
+        state.bibleVersePage = next;
+        triggerPageAnim = dir > 0 ? 'next' : 'prev';
+        playPageTurn(); saveState(); render();
+        return true;
+      }
+      return false;
+    }
+
+    function attachSwipePageTurn() {
+      const target = document.querySelector('.notebook-stage') || (state.pole === 'bible' && state.bibleTab === 'reader' ? document.querySelector('.bible-verses') : null);
+      if (!target) return;
+      let startX = 0, startY = 0, tracking = false;
+      const bodyEl = target.classList.contains('notebook-stage') ? target.querySelector('.notebook-body') : target;
+      target.addEventListener('touchstart', e => {
+        if (!e.touches || e.touches.length !== 1) return;
+        if (e.target.closest('.subtabs, .tabs, input, select, textarea, button, a')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+      target.addEventListener('touchmove', e => {
+        if (!tracking || !e.touches || !bodyEl) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          const tilt = Math.max(-14, Math.min(14, -dx * 0.08));
+          const shift = Math.max(-28, Math.min(28, dx * 0.22));
+          bodyEl.style.transition = 'none';
+          bodyEl.style.transformOrigin = 'left center';
+          bodyEl.style.transform = `perspective(900px) rotateY(${tilt}deg) translateX(${shift}px)`;
+        }
+      }, { passive: true });
+      target.addEventListener('touchend', e => {
+        if (!tracking) return;
+        tracking = false;
+        if (bodyEl) { bodyEl.style.transition = 'transform 0.18s ease-out'; bodyEl.style.transform = ''; }
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          turnPageBy(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+    }
+
     function bindEvents() {
       document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => navigate(el.dataset.nav)));
       document.querySelectorAll('[data-ptab]').forEach(el => el.addEventListener('click', () => { state.priereTab = el.dataset.ptab; triggerPageAnim=true; playPageTurn(); saveState(); render(); }));
@@ -950,13 +1140,14 @@
       document.querySelectorAll('[data-master]').forEach(el => el.addEventListener('click', () => { state.selectedMasterId = el.dataset.master; saveState(); render(); }));
       document.querySelectorAll('[data-msub]').forEach(el => el.addEventListener('click', () => { state.masterSubTab = el.dataset.msub; saveState(); render(); }));
       document.querySelectorAll('[data-page-key]').forEach(el => el.addEventListener('click', () => {
-        const k = el.dataset.pageKey; state.pageIdx[k] = Math.max(0, (state.pageIdx[k]||0) + Number(el.dataset.pageDir));
-        triggerPageAnim=true; playPageTurn(); saveState(); render();
+        const dir = Number(el.dataset.pageDir);
+        turnPageBy(dir);
       }));
       document.querySelectorAll('[data-bv-dir]').forEach(el => el.addEventListener('click', () => {
-        state.bibleVersePage = Math.max(0, (state.bibleVersePage||0) + Number(el.dataset.bvDir));
-        playPageTurn(); saveState(); render();
+        const dir = Number(el.dataset.bvDir);
+        turnPageBy(dir);
       }));
+      attachSwipePageTurn();
 
       const bBook = document.getElementById('bible-book-sel');
       if (bBook) bBook.addEventListener('change', e => { state.bibleBookIdx = Number(e.target.value); state.bibleChapIdx = 0; state.bibleVersePage = 0; saveState(); render(); });
@@ -976,6 +1167,8 @@
         document.getElementById('nc-save').onclick = () => { const v = document.getElementById('nc-in').value.trim(); if (v && !state.noteCategories.includes(v)) { state.noteCategories.push(v); state.noteCatFilter = v; saveState(); cloudInsert('note_categories', { id: genId(), name: v }); } closeModal(); render(); };
       });
 
+      const tStudy = document.getElementById('toggle-study-mode');
+      if (tStudy) tStudy.addEventListener('click', () => { state.studyMode = state.studyMode === 'read' ? 'study' : 'read'; saveState(); render(); });
       const pSel = document.getElementById('paper-select');
       if (pSel) pSel.addEventListener('change', e => { state.paperStyle = e.target.value; saveState(); render(); });
 
