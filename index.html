@@ -436,20 +436,87 @@
 
     const MASTER_ENTITIES = {
       jericho: {
-        title: 'Jéricho', badge: 'Lieu biblique',
+        title: 'Jéricho', badge: 'Lieu biblique', x: 222, y: 132,
         resume: 'Ville oasis dans la vallée du Jourdain, près de la mer Morte, l’une des cités fortifiées les plus anciennes.',
         histoire: 'Carrefour vers les hautes terres de Juda (Josué 6), fréquentée au Ier siècle (Zachée). Les datations de Tell es-Sultan restent débattues.',
         carte: 'Altitude : ~250 m sous le niveau de la mer · ~27 km à l’est de Jérusalem.',
         passages: 'Josué 2 · Josué 6 · 2 Rois 2:19-22 · Luc 18:35-43 · Luc 19:1-10'
       },
       jerusalem: {
-        title: 'Jérusalem', badge: 'Lieu biblique',
+        title: 'Jérusalem', badge: 'Lieu biblique', x: 186, y: 142,
         resume: 'Cité sur les monts de Judée, capitale sous David et siège du Temple.',
         histoire: 'Premier Temple sous Salomon, destruction vers 586 av. J.-C., reconstruction (Second Temple), centre du ministère final de Jésus.',
         carte: 'Altitude : ~750 m · Entre les vallées du Cédron et de Hinnom.',
         passages: '2 Samuel 5 · Psaume 122 · Néhémie 2 · Luc 19:41-44 · Actes 1–2'
+      },
+      bethleem: {
+        title: 'Bethléem', badge: 'Lieu biblique', x: 180, y: 156,
+        resume: 'Bourg de Judée à environ 9 km au sud de Jérusalem, cité de David et lieu de naissance de Jésus.',
+        histoire: 'Mentionnée dès Genèse 35 (tombeau de Rachel), associée à Ruth et Boaz, puis à l’onction de David et à la Nativité.',
+        carte: 'Altitude : ~775 m · Monts de Judée, à ~9 km au sud de Jérusalem.',
+        passages: 'Ruth 1–4 · 1 Samuel 16 · Michée 5:1 · Matthieu 2:1-6 · Luc 2:1-15'
+      },
+      galilee: {
+        title: 'Lac de Galilée', badge: 'Région biblique', x: 224, y: 52,
+        resume: 'Lac d’eau douce au nord d’Israël (mer de Tibériade / Génésareth), cœur du ministère public de Jésus.',
+        histoire: 'Bordé par Capernaüm, Bethsaïda et Tibériade ; centre de la pêche et des enseignements en paraboles.',
+        carte: 'Altitude : ~210 m sous le niveau de la mer · ~21 km de long sur 13 km de large.',
+        passages: 'Matthieu 4:18-22 · Marc 4:35-41 · Luc 5:1-11 · Jean 6:1-21 · Jean 21'
       }
     };
+
+    function renderBiblicalMap(selectedId) {
+      const pins = [
+        { id: 'galilee', label: 'Galilée', x: 224, y: 52 },
+        { id: 'jericho', label: 'Jéricho', x: 222, y: 132 },
+        { id: 'jerusalem', label: 'Jérusalem', x: 186, y: 142 },
+        { id: 'bethleem', label: 'Bethléem', x: 180, y: 156 }
+      ];
+      return `
+        <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:center;">
+          <svg viewBox="0 0 320 195" style="width:100%;max-height:210px;border-radius:12px;border:1px solid var(--line);background:#F5F0E1;">
+            <!-- Mer Méditerranée -->
+            <path d="M0,0 L125,0 C118,45 104,95 82,155 L65,195 L0,195 Z" fill="#CFE6FA" stroke="#8FBCE6" stroke-width="1.2"/>
+            <text x="42" y="98" font-size="9" fill="#2A5E91" font-weight="700" text-anchor="middle" transform="rotate(-14 42 98)">Mer Méditerranée</text>
+            <!-- Relief / Terres -->
+            <path d="M150,25 Q185,95 170,170" fill="none" stroke="#DFD4BA" stroke-width="14" stroke-linecap="round" opacity="0.55"/>
+            <text x="155" y="102" font-size="8" fill="#8C7B58" text-anchor="middle">Samarie</text>
+            <text x="152" y="168" font-size="8" fill="#8C7B58" text-anchor="middle">Judée</text>
+            <!-- Lac de Galilée -->
+            <ellipse cx="228" cy="52" rx="11" ry="16" fill="#7EC0EE" stroke="#2D78B8" stroke-width="1.2"/>
+            <!-- Fleuve Jourdain -->
+            <path d="M228,68 C225,88 232,108 228,138" fill="none" stroke="#5AA7DF" stroke-width="2.4" stroke-linecap="round"/>
+            <text x="242" y="104" font-size="8" fill="#2A5E91">Jourdain</text>
+            <!-- Mer Morte -->
+            <ellipse cx="228" cy="162" rx="12" ry="24" fill="#6BB1E3" stroke="#2D78B8" stroke-width="1.2"/>
+            <text x="262" y="164" font-size="8" fill="#2A5E91" font-weight="600">Mer Morte</text>
+            <!-- Nazareth repère -->
+            <circle cx="192" cy="54" r="3" fill="#6B7C93"/>
+            <text x="184" y="51" font-size="7.5" fill="#4E607A" text-anchor="end">Nazareth</text>
+            <!-- Lieux cliquables -->
+            ${pins.map(pt => {
+              const active = pt.id === selectedId;
+              const labelX = pt.id === 'jerusalem' || pt.id === 'bethleem' ? pt.x - 10 : pt.x + 10;
+              const anchor = pt.id === 'jerusalem' || pt.id === 'bethleem' ? 'end' : 'start';
+              return `
+                <g data-master="${pt.id}" style="cursor:pointer;">
+                  ${active ? `<circle cx="${pt.x}" cy="${pt.y}" r="11" fill="#C9972C" opacity="0.26"/>` : ''}
+                  <circle cx="${pt.x}" cy="${pt.y}" r="${active ? 5.5 : 4}" fill="${active ? '#C9972C' : '#0B2A52'}" stroke="#fff" stroke-width="1.5"/>
+                  <text x="${labelX}" y="${pt.y + 3}" font-size="${active ? '9.5' : '8.5'}" font-weight="${active ? '700' : '600'}" fill="${active ? '#0B2A52' : '#354863'}" text-anchor="${anchor}">${pt.label}</text>
+                </g>
+              `;
+            }).join('')}
+            <!-- Boussole -->
+            <g transform="translate(292,24)">
+              <circle cx="0" cy="0" r="12" fill="#fff" opacity="0.85" stroke="#CBD8EA"/>
+              <text x="0" y="-3" font-size="7" font-weight="700" fill="#0B2A52" text-anchor="middle">N</text>
+              <path d="M0,-1 L-3,6 L0,4 L3,6 Z" fill="#C9972C"/>
+            </g>
+          </svg>
+          <p style="font-size:13px;line-height:1.45;margin:0;color:var(--muted);text-align:center;">${escapeHtml(MASTER_ENTITIES[selectedId].carte)}</p>
+        </div>
+      `;
+    }
 
     function loadState() {
       try {
@@ -808,13 +875,18 @@
           </div>
         `;
       }
-      const ent = MASTER_ENTITIES[state.selectedMasterId];
+      const ent = MASTER_ENTITIES[state.selectedMasterId] || MASTER_ENTITIES.jericho;
+      const masterContent = state.masterSubTab === 'carte'
+        ? renderBiblicalMap(state.selectedMasterId)
+        : `<p style="font-size:15px;line-height:1.65;flex:1;display:flex;align-items:center;margin:0;">${escapeHtml(ent[state.masterSubTab])}</p>`;
       return tabs + `
         <div class="card stage-fill" style="justify-content:space-between;">
           <div>
             <div class="subtabs" style="margin-bottom:8px;">
               <button class="subtab-btn ${state.selectedMasterId==='jericho'?'active':''}" data-master="jericho">Jéricho</button>
               <button class="subtab-btn ${state.selectedMasterId==='jerusalem'?'active':''}" data-master="jerusalem">Jérusalem</button>
+              <button class="subtab-btn ${state.selectedMasterId==='bethleem'?'active':''}" data-master="bethleem">Bethléem</button>
+              <button class="subtab-btn ${state.selectedMasterId==='galilee'?'active':''}" data-master="galilee">Lac de Galilée</button>
             </div>
             <span class="pillar-badge">${escapeHtml(ent.badge)}</span>
             <h3 style="color:var(--primary);font-size:21px;margin-top:6px;">${escapeHtml(ent.title)}</h3>
@@ -822,7 +894,7 @@
           <div class="subtabs">
             ${[['resume','Résumé'],['histoire','Histoire & Archéo'],['carte','Carte'],['passages','Passages']].map(([k,l]) => `<button class="subtab-btn ${state.masterSubTab===k?'active':''}" data-msub="${k}">${l}</button>`).join('')}
           </div>
-          <p style="font-size:15px;line-height:1.65;flex:1;display:flex;align-items:center;margin:0;">${escapeHtml(ent[state.masterSubTab])}</p>
+          ${masterContent}
         </div>
       `;
     }
