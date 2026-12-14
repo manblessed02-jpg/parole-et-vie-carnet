@@ -648,7 +648,7 @@
               </div>
             </div>
             <div class="notebook-body">
-              ${e ? `<div class="muted">${escapeHtml(e.date)} · <b>${escapeHtml(e.duration)}</b> · ${escapeHtml(e.passage || 'Prière libre')}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(e.notes)}</div>` : '<p class="handwriting muted">Aucune séance.</p>'}
+              ${e ? `<div class="muted">${escapeHtml(e.date)} · <b>${escapeHtml(e.duration)}</b> · ${escapeHtml(e.passage || 'Prière libre')}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(e.notes)}</div><div style="margin-top:12px;"><button class="btn-secondary" data-del-journal="${e.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucune séance.</p>'}
             </div>
             <div class="notebook-foot"><span class="muted">Journal</span>${pager('journal', state.journal.length)}</div>
           </div>
@@ -673,7 +673,7 @@
         return bar + `
           <div class="notebook-stage ${paperClass}">
             <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mes rendez-vous</h3><button class="btn-primary" id="open-new-appt-btn">+ Programmer</button></div>
-            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button></div>` : ''}</div>
+            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div style="display:flex;gap:8px;margin-top:12px;"><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button><button class="btn-secondary" data-del-appt="${a.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucun rendez-vous.</p>'}</div>
             <div class="notebook-foot"><span class="muted">Rendez-vous</span>${pager('appointments', state.appointments.length)}</div>
           </div>
         `;
@@ -683,19 +683,20 @@
         const p = state.intercessions[idx];
         return bar + `
           <div class="notebook-stage ${paperClass}">
-            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mon intercession</h3></div>
-            <div class="notebook-body">${p ? `<div class="handwriting" style="font-size:24px;"><b>${escapeHtml(p.name)}</b> (${escapeHtml(p.type)})</div><div class="handwriting">${escapeHtml(p.notes)}</div>` : ''}</div>
+            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mon intercession</h3><button class="btn-primary" id="open-new-inter-btn">+ Ajouter</button></div>
+            <div class="notebook-body">${p ? `<div class="handwriting" style="font-size:24px;"><b>${escapeHtml(p.name)}</b> (${escapeHtml(p.type)})</div><div class="handwriting">${escapeHtml(p.notes)}</div><div style="margin-top:12px;"><button class="btn-secondary" data-del-inter="${p.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucune fiche d’intercession.</p>'}</div>
             <div class="notebook-foot"><span class="muted">Fiche</span>${pager('intercession', state.intercessions.length)}</div>
           </div>
         `;
       }
       if (state.priereTab === 'fasting') {
-        const f = state.fasts[0];
+        const idx = Math.min(state.pageIdx.fasting || 0, Math.max(0, state.fasts.length - 1));
+        const f = state.fasts[idx];
         return bar + `
           <div class="notebook-stage ${paperClass}">
-            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Jeûne &amp; consécration</h3></div>
-            <div class="notebook-body"><div class="handwriting" style="font-size:23px;"><b>${escapeHtml(f.title)}</b> (${escapeHtml(f.dates)})</div><div class="handwriting">${escapeHtml(f.type)} · ${escapeHtml(f.goal)}</div></div>
-            <div class="notebook-foot"><span class="muted">Adaptez le jeûne à votre santé</span><span>1 / 1</span></div>
+            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Jeûne &amp; consécration</h3><button class="btn-primary" id="open-new-fast-btn">+ Ajouter</button></div>
+            <div class="notebook-body">${f ? `<div class="handwriting" style="font-size:23px;"><b>${escapeHtml(f.title)}</b> (${escapeHtml(f.dates)})</div><div class="handwriting">${escapeHtml(f.type)} · ${escapeHtml(f.goal)}</div><div style="margin-top:12px;"><button class="btn-secondary" data-del-fast="${f.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucun jeûne enregistré.</p>'}</div>
+            <div class="notebook-foot"><span class="muted">Adaptez le jeûne à votre santé</span>${pager('fasting', state.fasts.length)}</div>
           </div>
         `;
       }
@@ -703,8 +704,8 @@
       const t = state.testimonies[idx];
       return bar + `
         <div class="notebook-stage ${paperClass}">
-          <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Souviens-toi de ses bienfaits</h3></div>
-          <div class="notebook-body">${t ? `<div class="muted">${escapeHtml(t.date)}</div><div class="handwriting" style="font-size:24px;"><b>${escapeHtml(t.title)}</b></div><div class="handwriting">${escapeHtml(t.content)}</div>` : ''}</div>
+          <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Souviens-toi de ses bienfaits</h3><button class="btn-primary" id="open-new-test-btn">+ Ajouter</button></div>
+          <div class="notebook-body">${t ? `<div class="muted">${escapeHtml(t.date)}</div><div class="handwriting" style="font-size:24px;"><b>${escapeHtml(t.title)}</b></div><div class="handwriting">${escapeHtml(t.content)}</div><div style="margin-top:12px;"><button class="btn-secondary" data-del-test="${t.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucun témoignage.</p>'}</div>
           <div class="notebook-foot"><span class="muted">Témoignage</span>${pager('testimonies', state.testimonies.length)}</div>
         </div>
       `;
@@ -743,7 +744,7 @@
           </div>
           ${extraFilter}
           <div class="notebook-body">
-            ${m ? `<div class="muted">${escapeHtml(m.date)} · <b>${escapeHtml(m.passage)}</b> ${m.category ? '· ' + escapeHtml(m.category) : ''}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(m.obs)}</div>${m.app ? `<div class="handwriting" style="color:var(--primary);margin-top:6px;">→ ${escapeHtml(m.app)}</div>` : ''}` : '<p class="handwriting muted">Aucune entrée correspondante.</p>'}
+            ${m ? `<div class="muted">${escapeHtml(m.date)} · <b>${escapeHtml(m.passage)}</b> ${m.category ? '· ' + escapeHtml(m.category) : ''}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(m.obs)}</div>${m.app ? `<div class="handwriting" style="color:var(--primary);margin-top:6px;">→ ${escapeHtml(m.app)}</div>` : ''}<div style="margin-top:12px;"><button class="btn-secondary" data-del-med="${m.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucune entrée correspondante.</p>'}
           </div>
           <div class="notebook-foot">
             <button class="btn-secondary" data-nav="bible">📖 Bible</button>
@@ -1007,6 +1008,113 @@
         };
       });
 
+      document.querySelectorAll('[data-del-journal]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delJournal;
+        state.journal = state.journal.filter(x => x.id !== id);
+        state.pageIdx.journal = 0; saveState(); render(); showToast('Note supprimée.');
+        cloudDelete('prayer_journal', id);
+      }));
+
+      document.querySelectorAll('[data-del-appt]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delAppt;
+        state.appointments = state.appointments.filter(x => x.id !== id);
+        state.pageIdx.appointments = 0; saveState(); render(); showToast('Rendez-vous supprimé.');
+        cloudDelete('prayer_appointments', id);
+      }));
+
+      const nInter = document.getElementById('open-new-inter-btn');
+      if (nInter) nInter.addEventListener('click', () => {
+        openModal(`
+          <span class="eyebrow">INTERCESSION</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Nouvelle fiche d’intercession</h3>
+          <input id="ni-name" class="modal-input" placeholder="Personne ou groupe (ex. Famille Kouassi)">
+          <input id="ni-type" class="modal-input" placeholder="Catégorie (ex. Famille, Église, Pays)" value="Famille">
+          <textarea id="ni-notes" class="modal-textarea" rows="3" placeholder="Sujets d’intercession..."></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="ni-save">Enregistrer</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('ni-save').onclick = () => {
+          const name = document.getElementById('ni-name').value.trim(); if (!name) return;
+          const type = document.getElementById('ni-type').value.trim() || 'Intercession';
+          const notes = document.getElementById('ni-notes').value.trim() || '';
+          const item = { id: genId(), name, type, notes };
+          state.intercessions.unshift(item); state.pageIdx.intercession = 0; saveState(); closeModal(); render(); showToast('Fiche enregistrée.');
+          cloudInsert('intercessions', { id: item.id, person_name: name, subject: notes || name, status: type });
+        };
+      });
+
+      document.querySelectorAll('[data-del-inter]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delInter;
+        state.intercessions = state.intercessions.filter(x => x.id !== id);
+        state.pageIdx.intercession = 0; saveState(); render(); showToast('Fiche supprimée.');
+        cloudDelete('intercessions', id);
+      }));
+
+      const nFast = document.getElementById('open-new-fast-btn');
+      if (nFast) nFast.addEventListener('click', () => {
+        openModal(`
+          <span class="eyebrow">JEÛNE &amp; CONSÉCRATION</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Nouveau temps de jeûne</h3>
+          <input id="nf-title" class="modal-input" placeholder="Titre (ex. Consécration de début d’année)">
+          <input id="nf-dates" class="modal-input" placeholder="Dates (ex. 15 – 17 déc. 2026)" value="${formatToday()}">
+          <select id="nf-type" class="modal-select"><option>Jeûne partiel</option><option>Jeûne complet</option><option>Jeûne de Daniel</option></select>
+          <textarea id="nf-goal" class="modal-textarea" rows="2" placeholder="Intention ou objectif spirituel..."></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="nf-save">Enregistrer</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('nf-save').onclick = () => {
+          const title = document.getElementById('nf-title').value.trim(); if (!title) return;
+          const dates = document.getElementById('nf-dates').value.trim() || formatToday();
+          const type = document.getElementById('nf-type').value;
+          const goal = document.getElementById('nf-goal').value.trim() || '';
+          const item = { id: genId(), title, dates, type, goal };
+          state.fasts.unshift(item); state.pageIdx.fasting = 0; saveState(); closeModal(); render(); showToast('Jeûne enregistré.');
+          cloudInsert('fasting_logs', { id: item.id, title, fasting_type: type, intention: goal, notes: dates });
+        };
+      });
+
+      document.querySelectorAll('[data-del-fast]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delFast;
+        state.fasts = state.fasts.filter(x => x.id !== id);
+        state.pageIdx.fasting = 0; saveState(); render(); showToast('Jeûne supprimé.');
+        cloudDelete('fasting_logs', id);
+      }));
+
+      const nTest = document.getElementById('open-new-test-btn');
+      if (nTest) nTest.addEventListener('click', () => {
+        openModal(`
+          <span class="eyebrow">TÉMOIGNAGE</span>
+          <h3 style="color:var(--primary);margin:4px 0 10px;">Nouveau témoignage</h3>
+          <input id="nt-title" class="modal-input" placeholder="Titre du bienfait...">
+          <textarea id="nt-content" class="modal-textarea" rows="3" placeholder="Racontez ce que Dieu a fait..."></textarea>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-gold" id="nt-save">Enregistrer</button></div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('nt-save').onclick = () => {
+          const title = document.getElementById('nt-title').value.trim(); if (!title) return;
+          const content = document.getElementById('nt-content').value.trim() || '';
+          const item = { id: genId(), title, linkedRequestId: null, content, date: formatToday() };
+          state.testimonies.unshift(item); state.pageIdx.testimonies = 0; saveState(); closeModal(); render(); showToast('Témoignage enregistré.');
+          cloudInsert('testimonies', { id: item.id, title, content });
+        };
+      });
+
+      document.querySelectorAll('[data-del-test]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delTest;
+        state.testimonies = state.testimonies.filter(x => x.id !== id);
+        state.pageIdx.testimonies = 0; saveState(); render(); showToast('Témoignage supprimé.');
+        cloudDelete('testimonies', id);
+      }));
+
+      document.querySelectorAll('[data-del-med]').forEach(el => el.addEventListener('click', () => {
+        const id = el.dataset.delMed;
+        const item = state.meditations.find(x => x.id === id);
+        state.meditations = state.meditations.filter(x => x.id !== id);
+        state.pageIdx.meditation = 0; saveState(); render(); showToast('Fiche supprimée.');
+        if (item && item.kind === 'notes') cloudDelete('personal_notes', id);
+        else cloudDelete('meditations_oia', id);
+      }));
+
       document.querySelectorAll('[data-toggle-appt]').forEach(el => el.addEventListener('click', () => {
         const a = state.appointments.find(x => x.id === el.dataset.toggleAppt);
         if (!a) return;
@@ -1064,15 +1172,23 @@
       if (!sb || !currentUser) return;
       try {
         const uid = currentUser.id;
-        const [jRes, rRes, aRes, tRes, mRes, cRes, nRes] = await Promise.all([
+        const [jRes, rRes, aRes, tRes, mRes, cRes, nRes, iRes, fRes] = await Promise.all([
           sb.from('prayer_journal').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
           sb.from('prayer_requests').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
           sb.from('prayer_appointments').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
           sb.from('testimonies').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
           sb.from('meditations_oia').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
           sb.from('note_categories').select('*').eq('user_id', uid).order('created_at', { ascending: true }),
-          sb.from('personal_notes').select('*').eq('user_id', uid).order('created_at', { ascending: false })
+          sb.from('personal_notes').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('intercessions').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('fasting_logs').select('*').eq('user_id', uid).order('created_at', { ascending: false })
         ]);
+        if (iRes.data && iRes.data.length) {
+          state.intercessions = iRes.data.map(x => ({ id: x.id, name: x.person_name, type: x.status || 'Intercession', notes: x.subject || '' }));
+        }
+        if (fRes.data && fRes.data.length) {
+          state.fasts = fRes.data.map(x => ({ id: x.id, title: x.title, dates: x.notes || formatDateStr(x.start_date), type: x.fasting_type || 'Partiel', goal: x.intention || '' }));
+        }
         if (jRes.data && jRes.data.length) {
           state.journal = jRes.data.map(x => ({ id: x.id, date: formatDateStr(x.entry_date || x.created_at), duration: Math.max(1, Math.round((x.duration_seconds || 600) / 60)) + ' min', passage: x.title, notes: x.content }));
         }
