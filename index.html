@@ -838,8 +838,14 @@
         const a = state.appointments[idx];
         return bar + `
           <div class="notebook-stage ${paperClass}">
-            <div class="notebook-head"><h3 style="color:var(--primary);font-size:18px;">Mes rendez-vous</h3><button class="btn-primary" id="open-new-appt-btn">+ Programmer</button></div>
-            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div style="display:flex;gap:8px;margin-top:12px;"><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button><button class="btn-secondary" data-del-appt="${a.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucun rendez-vous.</p>'}</div>
+            <div class="notebook-head">
+              <h3 style="color:var(--primary);font-size:18px;">Mes rendez-vous</h3>
+              <div style="display:flex;gap:6px;">
+                <button class="btn-secondary" id="enable-alarm-btn" title="Autoriser les notifications">🔔</button>
+                <button class="btn-primary" id="open-new-appt-btn">+ Programmer</button>
+              </div>
+            </div>
+            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"><button class="btn-gold" data-ics-appt="${a.id}">📅 Agenda</button><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button><button class="btn-secondary" data-del-appt="${a.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucun rendez-vous.</p>'}</div>
             <div class="notebook-foot"><span class="muted">Rendez-vous</span>${pager('appointments', state.appointments.length)}</div>
           </div>
         `;
@@ -1049,6 +1055,98 @@
         else cloudInsert('meditations_oia', { id: mid, passage_ref: mpas, title: mpas, observation: obs, application: mapp });
       };
     }
+
+    let firedAlarms = {};
+    function playPrayerAlarm() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const t = audioCtx.currentTime + i * 0.22;
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.22, t + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + 0.56);
+        });
+      } catch (e) {}
+    }
+
+    function downloadAppointmentIcs(a) {
+      const [hh, mm] = (a.time || '06:00').split(':').map(x => x.padStart(2, '0'));
+      const now = new Date();
+      const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, '0'), d = String(now.getDate()).padStart(2, '0');
+      const dtStart = `${y}${m}${d}T${hh}${mm}00`;
+      const endMin = (parseInt(mm, 10) + 15) % 60;
+      const endHr = (parseInt(hh, 10) + Math.floor((parseInt(mm, 10) + 15) / 60)) % 24;
+      const dtEnd = `${y}${m}${d}T${String(endHr).padStart(2, '0')}${String(endMin).padStart(2, '0')}00`;
+      const isDaily = /quotidien/i.test(a.freq || '');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Parole et Vie//Carnet de priere//FR',
+        'BEGIN:VEVENT',
+        'UID:' + (a.id || Date.now()) + '@parole-et-vie',
+        'DTSTART:' + dtStart,
+        'DTEND:' + dtEnd,
+        isDaily ? 'RRULE:FREQ=DAILY' : 'RRULE:FREQ=WEEKLY',
+        'SUMMARY:🙏 ' + a.title,
+        'DESCRIPTION:Rendez-vous de prière - Parole & Vie',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT0M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Heure du rendez-vous de prière',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'rendez-vous-priere.ics';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Fichier agenda prêt : ouvrez-le pour enregistrer l’alarme.');
+    }
+
+    function checkAppointmentsAlarm() {
+      if (!state.appointments || !state.appointments.length) return;
+      const now = new Date();
+      const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const dayKey = now.toISOString().slice(0, 10);
+      state.appointments.forEach(a => {
+        if (!a.active || (a.time || '').slice(0, 5) !== hhmm) return;
+        const key = a.id + '_' + dayKey + '_' + hhmm;
+        if (firedAlarms[key]) return;
+        firedAlarms[key] = true;
+        playPrayerAlarm();
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification('🙏 Rendez-vous de prière', { body: a.title + ' (' + a.time + ')', icon: './public/icons/icon-192.png' }); } catch (e) {}
+        }
+        openModal(`
+          <span class="eyebrow">RENDEZ-VOUS DE PRIÈRE</span>
+          <h3 style="color:var(--primary);margin:4px 0 8px;">🙏 ${escapeHtml(a.title)}</h3>
+          <p class="muted" style="margin-bottom:14px;">Il est ${escapeHtml(a.time)} — prenez votre temps avec Dieu.</p>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn-secondary" id="m-cancel">Fermer</button>
+            <button class="btn-primary" id="alarm-go-pray">Commencer</button>
+          </div>
+        `);
+        document.getElementById('m-cancel').onclick = closeModal;
+        document.getElementById('alarm-go-pray').onclick = () => { closeModal(); state.pole = 'priere'; state.priereTab = 'journal'; saveState(); render(); };
+      });
+    }
+    setInterval(checkAppointmentsAlarm, 15000);
 
     function turnPageBy(dir) {
       if (!dir) return false;
@@ -1378,6 +1476,22 @@
         state.pageIdx.meditation = 0; saveState(); render(); showToast('Fiche supprimée.');
         if (item && item.kind === 'notes') cloudDelete('personal_notes', id);
         else cloudDelete('meditations_oia', id);
+      }));
+
+      const enAlarm = document.getElementById('enable-alarm-btn');
+      if (enAlarm) enAlarm.addEventListener('click', async () => {
+        playPrayerAlarm();
+        if ('Notification' in window) {
+          const perm = await Notification.requestPermission();
+          showToast(perm === 'granted' ? 'Rappels et sonnerie activés !' : 'Sonnerie activée (app ouverte).');
+        } else {
+          showToast('Sonnerie activée (app ouverte).');
+        }
+      });
+
+      document.querySelectorAll('[data-ics-appt]').forEach(el => el.addEventListener('click', () => {
+        const a = state.appointments.find(x => x.id === el.dataset.icsAppt);
+        if (a) downloadAppointmentIcs(a);
       }));
 
       document.querySelectorAll('[data-toggle-appt]').forEach(el => el.addEventListener('click', () => {
