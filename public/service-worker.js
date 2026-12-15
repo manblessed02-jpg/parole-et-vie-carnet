@@ -1,4 +1,4 @@
-const CACHE_NAME = 'parole_et_vie_carnet-v2';
+const CACHE_NAME = 'parole_et_vie_carnet-v3';
 const ASSETS = [
   '../data/lsg1910.json',
   './manifest.webmanifest',
@@ -16,6 +16,18 @@ self.addEventListener('activate', (e) => {
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('../index.html');
+    })
   );
 });
 
