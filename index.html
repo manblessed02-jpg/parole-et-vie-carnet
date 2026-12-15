@@ -665,7 +665,9 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+        const loaded = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+        loaded.pole = 'home';
+        return loaded;
       } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
     }
     let state = loadState();
@@ -889,7 +891,7 @@
                 <button class="btn-primary" id="open-new-appt-btn">+ Programmer</button>
               </div>
             </div>
-            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"><button class="btn-gold" data-ics-appt="${a.id}">📅 Agenda</button><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button><button class="btn-secondary" data-del-appt="${a.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucun rendez-vous.</p>'}</div>
+            <div class="notebook-body">${a ? `<div class="handwriting" style="font-size:25px;">${escapeHtml(a.title)} — ${escapeHtml(a.time)}</div><p class="muted">${escapeHtml(a.freq)} · ${a.active?'Activé':'En pause'}</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;"><button class="btn-gold" data-ics-appt="${a.id}">📅 Agenda</button><button class="btn-secondary" data-toggle-appt="${a.id}">${a.active?'Mettre en pause':'Activer'}</button><button class="btn-secondary" data-del-appt="${a.id}">Supprimer</button></div><p class="muted" style="font-size:12px;margin-top:14px;">${('Notification' in window && Notification.permission === 'granted') ? '🔔 Notifications autorisées (application ouverte ou en arrière-plan). Pour une alarme même application fermée, utilisez « 📅 Agenda ».' : '🔔 Appuyez sur la cloche ci-dessus pour autoriser les notifications, ou utilisez « 📅 Agenda » pour une alarme même application fermée.'}</p>` : '<p class="handwriting muted">Aucun rendez-vous.</p>'}</div>
             <div class="notebook-foot"><span class="muted">Rendez-vous</span>${pager('appointments', state.appointments.length)}</div>
           </div>
         `;
@@ -1101,7 +1103,18 @@
     }
 
     let firedAlarms = {};
-    function playPrayerAlarm() {
+    let alarmRepeatTimer = null;
+    function unlockPrayerAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+    document.addEventListener('pointerdown', unlockPrayerAudio, { passive: true });
+
+    function playChimeOnce() {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
@@ -1110,16 +1123,64 @@
         const notes = [523.25, 659.25, 783.99, 1046.50];
         notes.forEach((freq, i) => {
           const osc = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = 'sine';
+          osc.type = 'triangle';
+          osc2.type = 'sine';
           osc.frequency.value = freq;
-          const t = audioCtx.currentTime + i * 0.22;
+          osc2.frequency.value = freq * 2;
+          const t = audioCtx.currentTime + i * 0.20;
           gain.gain.setValueAtTime(0.001, t);
-          gain.gain.exponentialRampToValueAtTime(0.22, t + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(t); osc.stop(t + 0.56);
+          gain.gain.exponentialRampToValueAtTime(0.45, t + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+          osc.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t); osc2.start(t); osc.stop(t + 0.66); osc2.stop(t + 0.66);
         });
+      } catch (e) {}
+    }
+
+    function stopPrayerAlarm() {
+      if (alarmRepeatTimer) { clearInterval(alarmRepeatTimer); alarmRepeatTimer = null; }
+      if (navigator.vibrate) { try { navigator.vibrate(0); } catch (e) {} }
+    }
+
+    function playPrayerAlarm(repeat = false) {
+      stopPrayerAlarm();
+      playChimeOnce();
+      if (navigator.vibrate) { try { navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {} }
+      if (repeat) {
+        let count = 0;
+        alarmRepeatTimer = setInterval(() => {
+          count++;
+          if (count >= 4) { stopPrayerAlarm(); return; }
+          playChimeOnce();
+          if (navigator.vibrate) { try { navigator.vibrate([300, 150, 300]); } catch (e) {} }
+        }, 2400);
+      }
+    }
+
+    async function showPrayerNotification(a) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const title = '🙏 Rendez-vous de prière';
+      const options = {
+        body: a.title + ' (' + a.time + ') — Prenez votre temps avec Dieu.',
+        icon: './public/icons/icon-192.png',
+        badge: './public/icons/icon-192.png',
+        tag: 'pv-prayer-' + a.id,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [300, 150, 300, 150, 500],
+        silent: false
+      };
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready;
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, options);
+            return;
+          }
+        }
+        new Notification(title, options);
       } catch (e) {}
     }
 
@@ -1143,17 +1204,19 @@
     function checkAppointmentsAlarm() {
       if (!state.appointments || !state.appointments.length) return;
       const now = new Date();
-      const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      const dayKey = now.toISOString().slice(0, 10);
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      const dayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
       state.appointments.forEach(a => {
-        if (!a.active || (a.time || '').slice(0, 5) !== hhmm) return;
-        const key = a.id + '_' + dayKey + '_' + hhmm;
+        if (!a.active) return;
+        const parts = (a.time || '').slice(0, 5).split(':');
+        if (parts.length !== 2) return;
+        const apptMins = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+        if (isNaN(apptMins) || nowMins < apptMins || nowMins - apptMins > 10) return;
+        const key = a.id + '_' + dayKey + '_' + (a.time || '').slice(0, 5);
         if (firedAlarms[key]) return;
         firedAlarms[key] = true;
-        playPrayerAlarm();
-        if ('Notification' in window && Notification.permission === 'granted') {
-          try { new Notification('🙏 Rendez-vous de prière', { body: a.title + ' (' + a.time + ')', icon: './public/icons/icon-192.png' }); } catch (e) {}
-        }
+        playPrayerAlarm(true);
+        showPrayerNotification(a);
         openModal(`
           <span class="eyebrow">RENDEZ-VOUS DE PRIÈRE</span>
           <h3 style="color:var(--primary);margin:4px 0 8px;">🙏 ${escapeHtml(a.title)}</h3>
@@ -1163,11 +1226,12 @@
             <button class="btn-primary" id="alarm-go-pray">Commencer</button>
           </div>
         `);
-        document.getElementById('m-cancel').onclick = closeModal;
-        document.getElementById('alarm-go-pray').onclick = () => { closeModal(); state.pole = 'priere'; state.priereTab = 'journal'; saveState(); render(); };
+        document.getElementById('m-cancel').onclick = () => { stopPrayerAlarm(); closeModal(); };
+        document.getElementById('alarm-go-pray').onclick = () => { stopPrayerAlarm(); closeModal(); state.pole = 'priere'; state.priereTab = 'journal'; saveState(); render(); };
       });
     }
     setInterval(checkAppointmentsAlarm, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppointmentsAlarm(); });
 
     function turnPageBy(dir) {
       if (!dir) return false;
@@ -1527,12 +1591,18 @@
 
       const enAlarm = document.getElementById('enable-alarm-btn');
       if (enAlarm) enAlarm.addEventListener('click', async () => {
-        playPrayerAlarm();
+        playPrayerAlarm(false);
         if ('Notification' in window) {
           const perm = await Notification.requestPermission();
-          showToast(perm === 'granted' ? 'Rappels et sonnerie activés !' : 'Sonnerie activée (app ouverte).');
+          if (perm === 'granted') {
+            await showPrayerNotification({ id: 'test', title: 'Rappels de prière activés', time: new Date().toTimeString().slice(0, 5) });
+            showToast('Notifications et sonnerie activées !');
+            render();
+          } else {
+            showToast('Sonnerie activée (notifications bloquées par le navigateur).');
+          }
         } else {
-          showToast('Sonnerie activée (app ouverte).');
+          showToast('Sonnerie activée (application ouverte).');
         }
       });
 
@@ -1724,7 +1794,7 @@
   </script>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./public/service-worker.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
     }
   </script>
 </body>
