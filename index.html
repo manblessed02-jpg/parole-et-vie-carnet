@@ -1131,36 +1131,13 @@
       const endMin = (parseInt(mm, 10) + 15) % 60;
       const endHr = (parseInt(hh, 10) + Math.floor((parseInt(mm, 10) + 15) / 60)) % 24;
       const dtEnd = `${y}${m}${d}T${String(endHr).padStart(2, '0')}${String(endMin).padStart(2, '0')}00`;
-      const isDaily = /quotidien/i.test(a.freq || '');
-      const ics = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//Parole et Vie//Carnet de priere//FR',
-        'BEGIN:VEVENT',
-        'UID:' + (a.id || Date.now()) + '@parole-et-vie',
-        'DTSTART:' + dtStart,
-        'DTEND:' + dtEnd,
-        isDaily ? 'RRULE:FREQ=DAILY' : 'RRULE:FREQ=WEEKLY',
-        'SUMMARY:🙏 ' + a.title,
-        'DESCRIPTION:Rendez-vous de prière - Parole & Vie',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT0M',
-        'ACTION:DISPLAY',
-        'DESCRIPTION:Heure du rendez-vous de prière',
-        'END:VALARM',
-        'END:VEVENT',
-        'END:VCALENDAR'
-      ].join('\r\n');
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'rendez-vous-priere.ics';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Fichier agenda prêt : ouvrez-le pour enregistrer l’alarme.');
+      const recur = /quotidien/i.test(a.freq || '') ? 'RRULE:FREQ=DAILY' : 'RRULE:FREQ=WEEKLY';
+      const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+        + '&text=' + encodeURIComponent('🙏 ' + a.title)
+        + '&dates=' + encodeURIComponent(dtStart + '/' + dtEnd)
+        + '&recur=' + encodeURIComponent(recur)
+        + '&details=' + encodeURIComponent('Rendez-vous de prière - Parole & Vie');
+      window.open(url, '_blank', 'noopener');
     }
 
     function checkAppointmentsAlarm() {
@@ -1296,12 +1273,34 @@
       const bChap = document.getElementById('bible-chap-sel');
       if (bChap) bChap.addEventListener('change', e => { state.bibleChapIdx = Number(e.target.value); state.bibleVersePage = 0; saveState(); render(); });
       const bSearch = document.getElementById('bible-search-in');
-      if (bSearch) bSearch.addEventListener('input', e => { state.bibleQuery = e.target.value; state.bibleVersePage = 0; saveState(); render(); });
+      if (bSearch) bSearch.addEventListener('input', e => {
+        state.bibleQuery = e.target.value;
+        state.bibleVersePage = 0;
+        saveState();
+        const chunk = getBibleChunk();
+        const vBox = document.querySelector('.bible-verses');
+        if (vBox) vBox.innerHTML = chunk.items.length ? chunk.items.map(v => `<div class="bible-verse"><b>${v.ref ? escapeHtml(v.ref) : v.n}</b> ${escapeHtml(v.t)}</div>`).join('') : '<p class="muted">Aucun verset trouvé.</p>';
+        const pSpan = document.querySelector('[data-bv-dir]')?.parentElement?.querySelector('span.muted');
+        if (pSpan) pSpan.textContent = `${chunk.curPage + 1} / ${chunk.totalPages}`;
+      });
 
       const nCat = document.getElementById('note-cat-sel');
       if (nCat) nCat.addEventListener('change', e => { state.noteCatFilter = e.target.value; state.pageIdx.meditation = 0; saveState(); render(); });
       const nSearch = document.getElementById('note-search-in');
-      if (nSearch) nSearch.addEventListener('input', e => { state.noteSearch = e.target.value; state.pageIdx.meditation = 0; saveState(); render(); });
+      if (nSearch) nSearch.addEventListener('input', e => {
+        state.noteSearch = e.target.value;
+        state.pageIdx.meditation = 0;
+        saveState();
+        let list = state.meditations.filter(m => m.kind === state.meditTab);
+        if (state.noteCatFilter !== 'Toutes') list = list.filter(m => m.category === state.noteCatFilter);
+        const nq = (state.noteSearch || '').trim().toLowerCase();
+        if (nq) list = list.filter(m => (m.obs + ' ' + m.passage).toLowerCase().includes(nq));
+        const m = list[0];
+        const nb = document.querySelector('.notebook-body');
+        if (nb) nb.innerHTML = m ? `<div class="muted">${escapeHtml(m.date)} · <b>${escapeHtml(m.passage)}</b> ${m.category ? '· ' + escapeHtml(m.category) : ''}</div><div class="handwriting" style="font-size:23px;margin-top:6px;">${escapeHtml(m.obs)}</div>${m.app ? `<div class="handwriting" style="color:var(--primary);margin-top:6px;">→ ${escapeHtml(m.app)}</div>` : ''}<div style="margin-top:12px;"><button class="btn-secondary" data-del-med="${m.id}">Supprimer</button></div>` : '<p class="handwriting muted">Aucune entrée correspondante.</p>';
+        const pSpan = document.querySelector('.notebook-foot .pager span.muted');
+        if (pSpan) pSpan.textContent = list.length ? `1 / ${list.length}` : '0 / 0';
+      });
       const addCat = document.getElementById('add-note-cat-btn');
       if (addCat) addCat.addEventListener('click', () => {
         openModal(`<span class="eyebrow">CATÉGORIE</span><h3 style="color:var(--primary);margin:4px 0 8px;">Nouvelle catégorie</h3><input id="nc-in" class="modal-input" placeholder="Nom de la catégorie..."><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="nc-save">Créer</button></div>`);
@@ -1400,14 +1399,18 @@
           <span class="eyebrow">RENDEZ-VOUS DE PRIÈRE</span>
           <h3 style="color:var(--primary);margin:4px 0 10px;">Programmer un moment</h3>
           <input id="na-title" class="modal-input" placeholder="Titre (ex. Prière du matin)">
-          <input id="na-time" class="modal-input" type="time" value="06:00">
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+            <select id="na-hour" class="modal-select" style="margin-top:0;flex:1;">${Array.from({length:24},(_,h)=>`<option value="${String(h).padStart(2,'0')}" ${h===6?'selected':''}>${String(h).padStart(2,'0')} h</option>`).join('')}</select>
+            <span style="font-weight:700;color:var(--primary);">:</span>
+            <select id="na-min" class="modal-select" style="margin-top:0;flex:1;">${Array.from({length:60},(_,m)=>`<option value="${String(m).padStart(2,'0')}" ${m===0?'selected':''}>${String(m).padStart(2,'0')} min</option>`).join('')}</select>
+          </div>
           <input id="na-freq" class="modal-input" placeholder="Fréquence (ex. Quotidien)" value="Quotidien">
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn-secondary" id="m-cancel">Annuler</button><button class="btn-primary" id="na-save">Programmer</button></div>
         `);
         document.getElementById('m-cancel').onclick = closeModal;
         document.getElementById('na-save').onclick = () => {
           const title = document.getElementById('na-title').value.trim(); if (!title) return;
-          const time = document.getElementById('na-time').value || '06:00';
+          const time = document.getElementById('na-hour').value + ':' + document.getElementById('na-min').value;
           const freq = document.getElementById('na-freq').value.trim() || 'Quotidien';
           const item = { id: genId(), title, time, freq, active: true };
           state.appointments.unshift(item); state.pageIdx.appointments = 0; saveState(); closeModal(); render(); showToast('Rendez-vous ajouté.');
